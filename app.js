@@ -1,0 +1,141 @@
+const assets = window.ASSETS;
+const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek" };
+const rows = document.querySelector("#asset-rows");
+const markers = document.querySelector("#map-markers");
+const searchInput = document.querySelector("#search-input");
+const typeFilter = document.querySelector("#type-filter");
+const statusFilter = document.querySelector("#status-filter");
+
+function populateTypes() {
+  [...new Set(assets.map((asset) => asset.type))].sort().forEach((type) => {
+    const option = document.createElement("option");
+    option.value = type;
+    option.textContent = type;
+    typeFilter.append(option);
+  });
+}
+
+function filteredAssets() {
+  const query = searchInput.value.trim().toLocaleLowerCase("nl");
+  return assets.filter((asset) => {
+    const matchesText = `${asset.name} ${asset.neighborhood} ${asset.id}`.toLocaleLowerCase("nl").includes(query);
+    return matchesText && (!typeFilter.value || asset.type === typeFilter.value) &&
+      (!statusFilter.value || asset.status === statusFilter.value);
+  });
+}
+
+function selectAsset(id) {
+  document.querySelectorAll("[data-asset-id]").forEach((element) => {
+    element.classList.toggle("selected", element.dataset.assetId === id);
+  });
+}
+
+function renderTable(items) {
+  rows.replaceChildren();
+  items.forEach((asset) => {
+    const row = document.createElement("tr");
+    row.dataset.assetId = asset.id;
+    row.tabIndex = 0;
+    row.innerHTML = `
+      <td><span class="asset-name">${asset.name}</span><span class="asset-id">${asset.id}</span></td>
+      <td>${asset.type}</td>
+      <td>${asset.neighborhood}</td>
+      <td><span class="condition-score">${asset.condition}<small> / 5</small></span></td>
+      <td>${asset.inspection}</td>
+      <td><span class="status-badge ${asset.status}"><i></i>${statusNames[asset.status]}</span></td>
+      <td><button class="row-action" aria-label="Bekijk ${asset.name}">→</button></td>`;
+    row.addEventListener("click", () => selectAsset(asset.id));
+    row.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectAsset(asset.id);
+      }
+    });
+    rows.append(row);
+  });
+  document.querySelector("#empty-state").hidden = items.length > 0;
+  document.querySelector("#result-count").textContent = `${items.length} ${items.length === 1 ? "object" : "objecten"}`;
+  document.querySelector("#table-summary").textContent = `Toont ${items.length} van ${assets.length} objecten`;
+}
+
+function renderMarkers(items) {
+  markers.replaceChildren();
+  items.forEach((asset) => {
+    const marker = document.createElement("button");
+    marker.type = "button";
+    marker.className = `map-marker ${asset.status}`;
+    marker.style.left = `${asset.x}%`;
+    marker.style.top = `${asset.y}%`;
+    marker.dataset.assetId = asset.id;
+    marker.setAttribute("aria-label", `${asset.name}: ${statusNames[asset.status]}`);
+    marker.title = `${asset.name} · ${statusNames[asset.status]}`;
+    marker.addEventListener("click", () => selectAsset(asset.id));
+    markers.append(marker);
+  });
+}
+
+function renderAttention() {
+  const items = assets.filter((asset) => asset.status !== "good")
+    .sort((a, b) => (a.status === b.status ? b.condition - a.condition : a.status === "critical" ? -1 : 1))
+    .slice(0, 4);
+  document.querySelector("#attention-count").textContent = assets.filter((asset) => asset.status === "critical").length;
+  const list = document.querySelector("#attention-list");
+  list.replaceChildren();
+  items.forEach((asset) => {
+    const button = document.createElement("button");
+    button.className = "attention-item";
+    button.dataset.assetId = asset.id;
+    button.innerHTML = `<span class="attention-indicator ${asset.status}"></span>
+      <span class="attention-copy"><strong>${asset.name}</strong><small>${asset.neighborhood}</small></span>
+      <span class="attention-status ${asset.status}">${statusNames[asset.status]}</span>`;
+    button.addEventListener("click", () => {
+      selectAsset(asset.id);
+      document.querySelector("#register").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    list.append(button);
+  });
+}
+
+function renderMetrics() {
+  const counts = assets.reduce((result, asset) => {
+    result[asset.status] += 1;
+    return result;
+  }, { good: 0, attention: 0, critical: 0 });
+  document.querySelector("#metric-total").textContent = assets.length;
+  document.querySelector("#metric-good").innerHTML = `${counts.good}<small> objecten</small>`;
+  document.querySelector("#metric-attention").innerHTML = `${counts.attention}<small> objecten</small>`;
+  document.querySelector("#metric-critical").innerHTML = `${counts.critical}<small> objecten</small>`;
+}
+
+function render() {
+  const items = filteredAssets();
+  renderTable(items);
+  renderMarkers(items);
+}
+
+document.querySelector("#reset-filters").addEventListener("click", () => {
+  searchInput.value = "";
+  typeFilter.value = "";
+  statusFilter.value = "";
+  render();
+});
+document.querySelector("#export-button").addEventListener("click", () => {
+  const headers = ["ID", "Naam", "Type", "Buurt", "Conditie", "Laatste inspectie", "Status", "Notitie"];
+  const csvRows = filteredAssets().map((asset) => [
+    asset.id, asset.name, asset.type, asset.neighborhood, `${asset.condition}/5`,
+    asset.inspection, statusNames[asset.status], asset.note
+  ]);
+  const csv = [headers, ...csvRows].map((line) => line.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(";")).join("\n");
+  const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "amsterdam-constructies-demo.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+[searchInput, typeFilter, statusFilter].forEach((control) => control.addEventListener("input", render));
+
+populateTypes();
+renderMetrics();
+renderAttention();
+render();
