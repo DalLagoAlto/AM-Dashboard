@@ -203,6 +203,7 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 .document-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 5px; border: 0; border-bottom: 1px solid #edf0f1; background: #fff; text-align: left; }
 .document-item:hover { background: #f7fafb; }
 .pdf-icon { width: 31px; height: 34px; display: grid; place-items: center; border-radius: 4px; background: #fbebea; color: #b94d48; font-size: 8px; font-weight: 700; }
+.xlsx-icon { width: 31px; height: 34px; display: grid; place-items: center; border-radius: 4px; background: #e8f4ec; color: #318454; font-size: 7px; font-weight: 700; }
 .document-copy { min-width: 0; display: grid; gap: 4px; }.document-copy strong { overflow: hidden; color: #435963; font-size: 9px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }.document-copy small { color: #89959a; font-size: 8px; }
 .pdf-preview-heading { height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #edf0f1; color: #52636d; font-size: 10px; }
 .pdf-preview-heading a { color: #327b98; text-decoration: none; font-size: 9px; font-weight: 600; }.pdf-preview-heading a[hidden] { display: none; }

@@ -31,6 +31,7 @@ const section = sections[sectionKey];
 const assetId = params.get("id") || window.ASSETS[0].id;
 const asset = window.ASSETS.find((item) => item.id === assetId);
 const files = [];
+const spreadsheetOnly = sectionKey === "hoeveelhedenstaten";
 
 if (!section || !asset) {
   document.querySelector(".spec-layout").hidden = true;
@@ -68,13 +69,36 @@ if (!section || !asset) {
   const previewTitle = document.querySelector("#pdf-preview-title");
   const openLink = document.querySelector("#pdf-open-link");
   const emptyPreview = document.querySelector("#pdf-empty");
+  const uploadLabel = input.parentElement;
 
-  function showPdf(entry) {
-    preview.src = entry.url;
-    preview.hidden = false;
-    emptyPreview.hidden = true;
+  if (spreadsheetOnly) {
+    input.accept = ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    uploadLabel.firstChild.textContent = "Excel-bestand (.xlsx) toevoegen";
+    document.querySelector("#document-list-subtitle").textContent = "Excel-bestanden (.xlsx) bij deze asset";
+    document.querySelector("#pdf-preview-title").textContent = "Excel-bestand";
+    document.querySelector("#pdf-empty strong").textContent = "Selecteer een Excel-bestand";
+    document.querySelector("#pdf-empty small").textContent = "Excel-bestanden worden niet direct in deze pagina weergegeven.";
+  }
+
+  function showDocument(entry) {
     previewTitle.textContent = entry.file.name;
     openLink.href = entry.url;
+    if (spreadsheetOnly) {
+      preview.hidden = true;
+      emptyPreview.hidden = false;
+      emptyPreview.querySelector("strong").textContent = "Excel-bestand toegevoegd";
+      emptyPreview.querySelector("small").textContent = "Download het bestand om de hoeveelhedenstaat te openen.";
+      openLink.download = entry.file.name;
+      openLink.target = "_self";
+      openLink.textContent = "Download Excel-bestand ↓";
+    } else {
+      preview.src = entry.url;
+      preview.hidden = false;
+      emptyPreview.hidden = true;
+      openLink.removeAttribute("download");
+      openLink.target = "_blank";
+      openLink.textContent = "Open in nieuw tabblad ↗";
+    }
     openLink.hidden = false;
   }
 
@@ -84,7 +108,9 @@ if (!section || !asset) {
     if (files.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty-documents";
-      empty.innerHTML = "<span aria-hidden=\"true\">▧</span><strong>Nog geen PDF-bestanden</strong><small>Voeg een bestand toe om het hier te bekijken.</small>";
+      empty.innerHTML = spreadsheetOnly
+        ? "<span aria-hidden=\"true\">▧</span><strong>Nog geen Excel-bestanden</strong><small>Voeg een .xlsx-bestand toe om het hier klaar te zetten.</small>"
+        : "<span aria-hidden=\"true\">▧</span><strong>Nog geen PDF-bestanden</strong><small>Voeg een bestand toe om het hier te bekijken.</small>";
       list.append(empty);
       return;
     }
@@ -94,8 +120,8 @@ if (!section || !asset) {
       button.className = "document-item";
       button.type = "button";
       const icon = document.createElement("span");
-      icon.className = "pdf-icon";
-      icon.textContent = "PDF";
+      icon.className = spreadsheetOnly ? "xlsx-icon" : "pdf-icon";
+      icon.textContent = spreadsheetOnly ? "XLSX" : "PDF";
       const copy = document.createElement("span");
       copy.className = "document-copy";
       const name = document.createElement("strong");
@@ -104,17 +130,21 @@ if (!section || !asset) {
       size.textContent = `${(entry.file.size / 1024).toFixed(0)} KB`;
       copy.append(name, size);
       button.append(icon, copy);
-      button.addEventListener("click", () => showPdf(entry));
+      button.addEventListener("click", () => showDocument(entry));
       list.append(button);
     }
-    showPdf(files.at(-1));
+    showDocument(files.at(-1));
   }
 
   input.addEventListener("change", () => {
     const selected = [...input.files];
-    const invalid = selected.find((file) => file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf"));
+    const invalid = selected.find((file) => spreadsheetOnly
+      ? !file.name.toLowerCase().endsWith(".xlsx")
+      : file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf"));
     if (invalid) {
-      input.setCustomValidity(`${invalid.name} is geen PDF-bestand.`);
+      input.setCustomValidity(spreadsheetOnly
+        ? `${invalid.name} is geen .xlsx-bestand.`
+        : `${invalid.name} is geen PDF-bestand.`);
       input.reportValidity();
       input.setCustomValidity("");
       input.value = "";
@@ -126,6 +156,8 @@ if (!section || !asset) {
     input.value = "";
     renderFiles();
   });
+
+  renderFiles();
 
   window.addEventListener("pagehide", () => {
     for (const entry of files) URL.revokeObjectURL(entry.url);
