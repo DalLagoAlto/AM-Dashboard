@@ -54,7 +54,8 @@ export default defineConfig({
         index: "index.html",
         gis: "gis.html",
         asset: "asset.html",
-        specifications: "specifications.html"
+        specifications: "specifications.html",
+        documents: "documents.html"
       }
     }
   }

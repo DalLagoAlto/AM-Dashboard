@@ -30,7 +30,7 @@ button { cursor: pointer; }
 .brand-copy strong { font: 700 13px Manrope, sans-serif; letter-spacing: -.3px; }
 .brand-copy small, .profile small { color: var(--muted); font-size: 10px; }
 .nav-label { margin: 48px 10px 12px; color: #9aa5ac; font-size: 9px; font-weight: 700; letter-spacing: 1.15px; }
-.sidebar nav { display: grid; gap: 5px; }
+.sidebar nav { display: grid; gap: 5px; max-height: calc(100vh - 250px); overflow-y: auto; scrollbar-width: thin; }
 .nav-link { height: 42px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 7px; color: #61717d; text-decoration: none; font-size: 12px; font-weight: 500; }
 .nav-link > span { width: 17px; color: #8d9aa2; font-size: 16px; text-align: center; }
 .nav-link.active { background: #edf5f8; color: #21648a; font-weight: 700; }

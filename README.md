@@ -19,6 +19,7 @@ Open the local URL printed by Vite. Run `npm run build` to create the static sit
 - `gis.html` — interactive Amsterdam GIS map with status/type filters and links to assets.
 - `asset.html?id=BR-001` — asset details and local IFC / IFCZIP 3D model viewer.
 - `specifications.html?id=BR-001` — asset-specific PDF preview. PDFs selected here stay in the current browser session.
+- `documents.html?section=bestekken&id=BR-001` — asset-linked PDF pages for bestekken, guarantees, notifications, quantity statements, material research and inspection reports.
 
 The map uses Leaflet and OpenStreetMap tiles. The IFC viewer uses the published `@ifc-lite` parser, geometry, renderer and WASM packages. It requires a recent browser with WebGPU (for example, Chrome or Edge). The upstream project is [LTplus-AG/ifc-lite](https://github.com/LTplus-AG/ifc-lite), licensed under MPL-2.0.
 
