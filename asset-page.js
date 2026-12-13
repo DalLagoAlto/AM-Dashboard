@@ -1,5 +1,8 @@
 const assets = window.ASSETS;
 const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek" };
+const ifcLiteWasmUrl = import.meta.env.DEV
+  ? `${location.origin}/_ifc-lite/ifc-lite_bg.wasm`
+  : (await import("@ifc-lite/wasm/ifc-lite_bg.wasm?url")).default;
 let renderer;
 let geometry;
 let loadSequence = 0;
@@ -75,11 +78,10 @@ document.querySelector("#ifc-file").addEventListener("change", async (event) => 
   try {
     showStatus("IFC-bestand parseren...");
     const buffer = new Uint8Array(await file.arrayBuffer());
-    const [{ IfcParser, unwrapIfcZipWithResources }, { GeometryProcessor }, { Renderer }, { default: wasmUrl }] = await Promise.all([
+    const [{ IfcParser, unwrapIfcZipWithResources }, { GeometryProcessor }, { Renderer }] = await Promise.all([
       import("@ifc-lite/parser"),
       import("@ifc-lite/geometry"),
-      import("@ifc-lite/renderer/core"),
-      import("@ifc-lite/wasm/ifc-lite_bg.wasm?url")
+      import("@ifc-lite/renderer/core")
     ]);
     const modelBuffer = await unwrapIfcZipWithResources(buffer.buffer);
     const modelBytes = new Uint8Array(modelBuffer.model);
@@ -103,7 +105,7 @@ document.querySelector("#ifc-file").addEventListener("change", async (event) => 
     if (sequence !== loadSequence) return;
 
     const meshes = [];
-    for await (const event of geometry.processAdaptive(modelBytes, { wasmUrls: { wasm: wasmUrl } })) {
+    for await (const event of geometry.processAdaptive(modelBytes, { wasmUrls: { wasm: ifcLiteWasmUrl } })) {
       if (sequence !== loadSequence) return;
       if (event.type === "batch") {
         meshes.push(...event.meshes);
