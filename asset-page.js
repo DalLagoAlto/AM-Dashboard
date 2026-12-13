@@ -58,8 +58,8 @@ document.querySelector("#ifc-file").addEventListener("change", async (event) => 
   const file = event.target.files?.[0];
   if (!file) return;
   const sequence = ++loadSequence;
-  if (!/\.(ifc|ifczip)$/i.test(file.name)) {
-    showStatus("Kies een IFC- of IFCZIP-bestand.", true);
+  if (!/\.(ifc|step|stp|ifczip)$/i.test(file.name)) {
+    showStatus("Kies een IFC-, STEP-, STP- of IFCZIP-bestand.", true);
     return;
   }
   if (!navigator.gpu) {
