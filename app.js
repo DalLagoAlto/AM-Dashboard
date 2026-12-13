@@ -43,7 +43,7 @@ function renderTable(items) {
       <td><span class="condition-score">${asset.condition}<small> / 5</small></span></td>
       <td>${asset.inspection}</td>
       <td><span class="status-badge ${asset.status}"><i></i>${statusNames[asset.status]}</span></td>
-      <td><button class="row-action" aria-label="Bekijk ${asset.name}">→</button></td>`;
+      <td><a class="row-action" href="asset.html?id=${encodeURIComponent(asset.id)}" aria-label="Bekijk ${asset.name}">→</a></td>`;
     row.addEventListener("click", () => selectAsset(asset.id));
     row.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
@@ -89,8 +89,7 @@ function renderAttention() {
       <span class="attention-copy"><strong>${asset.name}</strong><small>${asset.neighborhood}</small></span>
       <span class="attention-status ${asset.status}">${statusNames[asset.status]}</span>`;
     button.addEventListener("click", () => {
-      selectAsset(asset.id);
-      document.querySelector("#register").scrollIntoView({ behavior: "smooth", block: "start" });
+      window.location.href = `asset.html?id=${encodeURIComponent(asset.id)}`;
     });
     list.append(button);
   });

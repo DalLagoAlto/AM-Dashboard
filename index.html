@@ -8,8 +8,8 @@
     <title>Constructies | Amsterdam Assetmanagement</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="styles.css">
-    <script src="assets.js" defer></script>
-    <script src="app.js" defer></script>
+    <script type="module" src="assets.js"></script>
+    <script type="module" src="app.js"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -20,9 +20,10 @@
         </a>
         <div class="nav-label">WERKOMGEVING</div>
         <nav>
-          <a class="nav-link active" href="#overzicht"><span aria-hidden="true">▦</span> Overzicht</a>
-          <a class="nav-link" href="#kaart"><span aria-hidden="true">⌖</span> Constructiekaart</a>
-          <a class="nav-link" href="#register"><span aria-hidden="true">▤</span> Objectenregister</a>
+          <a class="nav-link active" href="index.html"><span aria-hidden="true">▦</span> Overzicht</a>
+          <a class="nav-link" href="gis.html"><span aria-hidden="true">⌖</span> GIS-kaart Amsterdam</a>
+          <a class="nav-link" href="asset.html?id=BR-001"><span aria-hidden="true">◈</span> Asset 3D-model</a>
+          <a class="nav-link" href="specifications.html?id=BR-001"><span aria-hidden="true">▤</span> Asset-specificaties</a>
         </nav>
         <div class="sidebar-bottom">
           <div class="sidebar-note">
@@ -46,6 +47,12 @@
             <button class="icon-button" aria-label="Meldingen">♧<i></i></button>
           </div>
         </header>
+        <nav class="workspace-nav" aria-label="Dashboardpagina's">
+          <a class="active" href="index.html">Overzicht</a>
+          <a href="gis.html">GIS-kaart Amsterdam</a>
+          <a href="asset.html?id=BR-001">Asset 3D-model</a>
+          <a href="specifications.html?id=BR-001">Specificaties</a>
+        </nav>
 
         <section class="page-heading">
           <div>

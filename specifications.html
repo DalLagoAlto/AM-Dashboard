@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f8">
+    <meta name="description" content="PDF-specificaties en documenten bij een civieltechnische asset.">
+    <title>Specificaties | Amsterdam Assetmanagement</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="assets.js"></script>
+    <script type="module" src="specifications.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Hoofdnavigatie">
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">A</span><span class="brand-copy"><strong>Assetmanagement</strong><small>Gemeente Amsterdam</small></span></a>
+        <div class="nav-label">WERKOMGEVING</div>
+        <nav>
+          <a class="nav-link" href="index.html"><span aria-hidden="true">▦</span> Overzicht</a>
+          <a class="nav-link" href="gis.html"><span aria-hidden="true">⌖</span> GIS-kaart Amsterdam</a>
+          <a class="nav-link" href="asset.html?id=BR-001"><span aria-hidden="true">◈</span> Asset 3D-model</a>
+          <a class="nav-link active" href="specifications.html?id=BR-001"><span aria-hidden="true">▤</span> Asset-specificaties</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="sidebar-note"><span class="note-icon" aria-hidden="true">i</span><p>PDF-bestanden die je toevoegt blijven tijdelijk in deze browsersessie.</p></div>
+          <div class="profile"><span class="avatar">AM</span><span><strong>Beheerteam</strong><small>Assetbeheerder</small></span><span class="profile-menu" aria-hidden="true">···</span></div>
+        </div>
+      </aside>
+      <main>
+        <header class="topbar"><div class="breadcrumbs">Assetmanagement <span>/</span> <strong>Specificaties</strong></div><div class="topbar-right"><span class="demo-badge"><span></span> DEMO DATA</span></div></header>
+        <nav class="workspace-nav" aria-label="Dashboardpagina's">
+          <a href="index.html">Overzicht</a><a href="gis.html">GIS-kaart Amsterdam</a><a id="asset-tab" href="asset.html?id=BR-001">Asset 3D-model</a><a class="active" href="specifications.html?id=BR-001">Specificaties</a>
+        </nav>
+        <section class="page-heading subpage-heading">
+          <div><p class="eyebrow">DOCUMENTENREGISTER</p><h1 id="spec-title">Asset-specificaties</h1><p class="subtitle" id="spec-subtitle"></p></div>
+          <div class="heading-actions"><a class="export-button" href="gis.html">⌖ Bekijk in GIS</a><label class="primary-button file-button">PDF toevoegen<input id="pdf-files" type="file" accept="application/pdf,.pdf" multiple></label></div>
+        </section>
+        <section class="spec-layout">
+          <article class="panel document-panel">
+            <div class="panel-heading"><div><h2>Documenten</h2><p>PDF-specificaties en inspectiebijlagen</p></div><span class="count-pill" id="pdf-count">0</span></div>
+            <div class="document-list" id="document-list"><div class="empty-documents"><span aria-hidden="true">▧</span><strong>Nog geen PDF-bestanden</strong><small>Voeg een bestand toe om de specificaties hier te bekijken.</small></div></div>
+            <p class="local-file-note">Bestanden worden alleen in deze sessie geopend en niet opgeslagen of geüpload.</p>
+          </article>
+          <article class="panel pdf-preview-panel">
+            <div class="pdf-preview-heading"><strong id="pdf-preview-title">PDF-voorbeeld</strong><a id="pdf-open-link" href="#" target="_blank" rel="noreferrer" hidden>Open in nieuw tabblad ↗</a></div>
+            <div class="pdf-preview"><iframe id="pdf-preview" title="PDF-specificatievoorbeeld" hidden></iframe><div class="pdf-empty" id="pdf-empty"><span aria-hidden="true">▤</span><strong>Selecteer een PDF</strong><small>Het geselecteerde document verschijnt hier.</small></div></div>
+          </article>
+        </section>
+        <footer class="footer"><span>Voeg alleen documenten toe die je lokaal mag gebruiken.</span><span>Amsterdam Assetmanagement <i></i> Prototype</span></footer>
+      </main>
+    </div>
+  </body>
+</html>

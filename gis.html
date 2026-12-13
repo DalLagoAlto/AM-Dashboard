@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f8">
+    <meta name="description" content="GIS-kaart van civieltechnische constructies in Amsterdam.">
+    <title>GIS-kaart | Amsterdam Assetmanagement</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="assets.js"></script>
+    <script type="module" src="gis.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Hoofdnavigatie">
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">A</span><span class="brand-copy"><strong>Assetmanagement</strong><small>Gemeente Amsterdam</small></span></a>
+        <div class="nav-label">WERKOMGEVING</div>
+        <nav>
+          <a class="nav-link" href="index.html"><span aria-hidden="true">▦</span> Overzicht</a>
+          <a class="nav-link active" href="gis.html"><span aria-hidden="true">⌖</span> GIS-kaart Amsterdam</a>
+          <a class="nav-link" href="asset.html?id=BR-001"><span aria-hidden="true">◈</span> Asset 3D-model</a>
+          <a class="nav-link" href="specifications.html?id=BR-001"><span aria-hidden="true">▤</span> Asset-specificaties</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="sidebar-note"><span class="note-icon" aria-hidden="true">i</span><p>Voorbeeldlocaties, niet geschikt voor inspectie- of veiligheidsbesluiten.</p></div>
+          <div class="profile"><span class="avatar">AM</span><span><strong>Beheerteam</strong><small>Assetbeheerder</small></span><span class="profile-menu" aria-hidden="true">···</span></div>
+        </div>
+      </aside>
+      <main>
+        <header class="topbar"><div class="breadcrumbs">Assetmanagement <span>/</span> <strong>GIS-kaart</strong></div><div class="topbar-right"><span class="demo-badge"><span></span> DEMO DATA</span></div></header>
+        <nav class="workspace-nav" aria-label="Dashboardpagina's">
+          <a href="index.html">Overzicht</a><a class="active" href="gis.html">GIS-kaart Amsterdam</a><a href="asset.html?id=BR-001">Asset 3D-model</a><a href="specifications.html?id=BR-001">Specificaties</a>
+        </nav>
+        <section class="page-heading subpage-heading">
+          <div><p class="eyebrow">RUIMTELIJK BEELD</p><h1>GIS-kaart Amsterdam</h1><p class="subtitle">Bekijk constructies op de kaart en open de bijbehorende assetpagina.</p></div>
+          <a class="export-button" href="index.html">← Terug naar overzicht</a>
+        </section>
+        <section class="panel gis-panel">
+          <div class="gis-toolbar">
+            <label><span>Type</span><select id="gis-type-filter"><option value="">Alle typen</option></select></label>
+            <label><span>Status</span><select id="gis-status-filter"><option value="">Alle statussen</option><option value="good">Goed</option><option value="attention">Aandacht</option><option value="critical">Kritiek</option></select></label>
+            <span class="result-count" id="gis-result-count"></span>
+            <button class="subtle-button" id="gis-reset">Kaart herstellen ↗</button>
+          </div>
+          <div class="gis-map-wrap"><div id="gis-map" role="application" aria-label="Interactieve kaart van Amsterdam"></div><div class="map-warning" id="tile-warning" hidden>Kaarttegels zijn niet bereikbaar. De voorbeeldlocaties blijven zichtbaar.</div></div>
+          <div class="map-legend gis-legend"><span><i class="legend-dot good"></i> Goed</span><span><i class="legend-dot attention"></i> Aandacht</span><span><i class="legend-dot critical"></i> Kritiek</span><span class="gis-note">Locaties zijn indicatief en gebruiken voorbeelddata.</span></div>
+        </section>
+        <footer class="footer"><span>Kaarttegels © OpenStreetMap-bijdragers</span><span>Amsterdam Assetmanagement <i></i> Prototype</span></footer>
+      </main>
+    </div>
+  </body>
+</html>

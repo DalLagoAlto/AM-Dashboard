@@ -1,0 +1,21 @@
+{
+  "name": "amsterdam-asset-dashboard",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "dependencies": {
+    "@ifc-lite/geometry": "10.1.0",
+    "@ifc-lite/parser": "11.4.3",
+    "@ifc-lite/renderer": "9.0.0",
+    "@ifc-lite/wasm": "16.0.0",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "vite": "^7.3.1"
+  }
+}

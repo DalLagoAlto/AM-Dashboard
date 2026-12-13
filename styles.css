@@ -144,6 +144,72 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 .table-footer { display: flex; justify-content: space-between; padding: 10px 17px; border-top: 1px solid #eff2f3; color: #9aa4aa; font-size: 8px; }
 .footer { display: flex; justify-content: space-between; padding: 15px 1px 0; color: #99a3a8; font-size: 8px; }.footer i { display: inline-block; width: 3px; height: 3px; margin: 0 5px 2px; border-radius: 50%; background: #a5afb3; }
 .sr-only { position: absolute; top: 0; left: 0; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.workspace-nav { display: flex; gap: 5px; overflow-x: auto; padding: 8px 0 0; border-bottom: 1px solid #e8edef; scrollbar-width: thin; }
+.workspace-nav a { flex: 0 0 auto; padding: 9px 12px 10px; border-bottom: 2px solid transparent; color: #78878f; text-decoration: none; font-size: 10px; font-weight: 600; }
+.workspace-nav a:hover, .workspace-nav a.active { border-bottom-color: #3a83a1; color: #286d8d; }
+.subpage-heading { padding-top: 21px; }
+.heading-actions, .viewer-actions { display: flex; align-items: center; gap: 8px; }
+.primary-button { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid #2e7898; border-radius: 6px; background: #327f9f; color: #fff; text-decoration: none; font-size: 10px; font-weight: 600; cursor: pointer; }
+.primary-button:hover { background: #276f8e; }
+.asset-summary { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 16px; }
+.asset-summary > div { min-height: 68px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 12px 15px; border-right: 1px solid #edf0f1; }
+.asset-summary > div:last-child { border-right: 0; }
+.asset-summary span { color: #87949b; font-size: 9px; }
+.asset-summary strong { overflow: hidden; color: #3e515d; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.asset-summary .status-value.good { color: var(--green); }.asset-summary .status-value.attention { color: var(--amber); }.asset-summary .status-value.critical { color: var(--red); }
+.viewer-panel { overflow: hidden; }
+.viewer-heading { gap: 12px; }
+.viewer-actions { flex-wrap: wrap; }
+.file-button { position: relative; overflow: hidden; }
+.file-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.subtle-button:disabled { cursor: not-allowed; opacity: .5; }
+.viewer-frame { position: relative; height: min(58vh, 570px); min-height: 320px; overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #e8f0f2, #dce5e8 70%, #d2dde0); }
+#ifc-canvas { width: 100%; height: 100%; display: block; outline: 0; }
+.viewer-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; color: #667983; text-align: center; pointer-events: none; }
+.viewer-placeholder[hidden] { display: none; }
+.viewer-placeholder strong { color: #405762; font-size: 12px; }
+.viewer-placeholder > span:last-child { max-width: 370px; font-size: 10px; line-height: 1.6; }
+.viewer-cube { color: #7d9eaa; font-size: 48px; }
+.viewer-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; background: #e9f0f1d9; color: #425b68; font-size: 11px; }
+.viewer-loading[hidden] { display: none; }
+.viewer-loading.error { inset: auto 16px 16px; min-height: 44px; padding: 10px 12px; border: 1px solid #edcdca; border-radius: 6px; background: #fff9f8; color: #a64b46; }
+.spinner { width: 15px; height: 15px; border: 2px solid #c8d7dc; border-top-color: #3a829e; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.viewer-foot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px; color: #87949b; font-size: 8px; }
+.license-note { margin: 10px 2px; color: #859198; font-size: 9px; }.license-note a { color: #387c97; }
+.status-value { display: inline-flex; align-items: center; gap: 5px; }
+.gis-panel { overflow: hidden; }
+.gis-toolbar { min-height: 51px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+.gis-toolbar label { display: flex; align-items: center; gap: 7px; color: #818d94; font-size: 9px; }
+.gis-toolbar select { min-width: 110px; padding: 6px 21px 6px 8px; border: 1px solid #e5eaec; border-radius: 5px; background: #fff; color: #52636d; font-size: 9px; }
+.gis-toolbar .subtle-button { margin-left: auto; }
+.gis-map-wrap { position: relative; }
+#gis-map { width: 100%; height: min(66vh, 670px); min-height: 420px; z-index: 1; background: #e6eceb; }
+.map-warning { position: absolute; z-index: 500; top: 10px; right: 10px; max-width: 290px; padding: 9px 11px; border: 1px solid #ead3ae; border-radius: 5px; background: #fffaf0; color: #876427; font-size: 9px; box-shadow: 0 2px 6px #243a4812; }
+.map-warning[hidden] { display: none; }
+.gis-legend { position: static; display: flex; align-items: center; gap: 16px; padding: 11px 15px; border: 0; border-top: 1px solid #edf0f1; border-radius: 0; font-size: 9px; }
+.gis-note { margin-left: auto; color: #89949a; }
+.gis-popup { display: grid; gap: 6px; min-width: 150px; color: #445762; font: 11px "DM Sans", sans-serif; }
+.gis-popup span { color: #77868d; font-size: 9px; }
+.gis-popup a { color: #2874a9; text-decoration: none; font-size: 10px; font-weight: 600; }
+.spec-layout { display: grid; grid-template-columns: minmax(260px, .75fr) minmax(0, 1.65fr); gap: 15px; }
+.document-panel, .pdf-preview-panel { min-height: 535px; overflow: hidden; }
+.document-list { padding: 0 13px; }
+.empty-documents { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 20px; color: #84939a; text-align: center; }
+.empty-documents > span { color: #91aab3; font-size: 29px; }
+.empty-documents strong { color: #4a606b; font-size: 10px; }
+.empty-documents small { max-width: 220px; font-size: 9px; line-height: 1.5; }
+.local-file-note { margin: 0; padding: 12px 15px; border-top: 1px solid #edf0f1; color: #8d999e; font-size: 8px; line-height: 1.5; }
+.document-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 5px; border: 0; border-bottom: 1px solid #edf0f1; background: #fff; text-align: left; }
+.document-item:hover { background: #f7fafb; }
+.pdf-icon { width: 31px; height: 34px; display: grid; place-items: center; border-radius: 4px; background: #fbebea; color: #b94d48; font-size: 8px; font-weight: 700; }
+.document-copy { min-width: 0; display: grid; gap: 4px; }.document-copy strong { overflow: hidden; color: #435963; font-size: 9px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }.document-copy small { color: #89959a; font-size: 8px; }
+.pdf-preview-heading { height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #edf0f1; color: #52636d; font-size: 10px; }
+.pdf-preview-heading a { color: #327b98; text-decoration: none; font-size: 9px; font-weight: 600; }.pdf-preview-heading a[hidden] { display: none; }
+.pdf-preview { position: relative; height: 486px; background: #f0f3f4; }
+.pdf-preview iframe { width: 100%; height: 100%; border: 0; }.pdf-preview iframe[hidden] { display: none; }
+.pdf-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #87949b; text-align: center; }
+.pdf-empty[hidden] { display: none; }.pdf-empty > span { color: #9aadb4; font-size: 36px; }.pdf-empty strong { color: #526670; font-size: 11px; }.pdf-empty small { font-size: 9px; }
 
 @media (min-width: 1500px) { main { margin-right: auto; margin-left: max(248px, calc((100vw - 1720px) / 2 + 248px)); } }
 @media (max-width: 1050px) {
@@ -151,6 +217,9 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
   .overview-grid { grid-template-columns: minmax(0, 1.4fr) minmax(240px, .9fr); gap: 11px; }
   .metrics { gap: 9px; }.metric-card { padding: 12px; }
   th, td { padding-right: 9px; padding-left: 9px; }
+  .asset-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .asset-summary > div:nth-child(3) { border-right: 0; }
+  .asset-summary > div:nth-child(-n+3) { border-bottom: 1px solid #edf0f1; }
 }
 @media (max-width: 760px) {
   .sidebar { width: auto; height: 57px; inset: 0 0 auto; flex-direction: row; align-items: center; padding: 8px 14px; border-right: 0; border-bottom: 1px solid var(--border); }
@@ -167,6 +236,26 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
   .register-heading { align-items: flex-start; flex-direction: column; gap: 11px; }.search-box { width: 100%; }
   .filters { flex-wrap: wrap; }.filters label { gap: 4px; }.filters select { min-width: 90px; }
   .table-footer { gap: 10px; line-height: 1.5; }.table-footer span:last-child { text-align: right; }
+  .workspace-nav { margin-right: -14px; padding-right: 14px; }
+  .subpage-heading { align-items: flex-start; flex-direction: column; }
+  .heading-actions { align-self: stretch; }
+  .asset-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .asset-summary > div { border-bottom: 1px solid #edf0f1; }
+  .asset-summary > div:nth-child(3) { border-right: 1px solid #edf0f1; }
+  .asset-summary > div:nth-child(even) { border-right: 0; }
+  .asset-summary > div:nth-last-child(-n+2) { border-bottom: 0; }
+  .viewer-heading { align-items: flex-start; flex-direction: column; }
+  .viewer-actions { width: 100%; justify-content: space-between; }
+  .viewer-frame { min-height: 280px; height: 47vh; }
+  .gis-toolbar { flex-wrap: wrap; }
+  .gis-toolbar .subtle-button { margin-left: 0; }
+  #gis-map { min-height: 370px; height: 57vh; }
+  .gis-legend { flex-wrap: wrap; gap: 9px 14px; }
+  .gis-note { flex-basis: 100%; margin-left: 0; }
+  .spec-layout { grid-template-columns: 1fr; }
+  .document-panel { min-height: auto; }
+  .pdf-preview-panel { min-height: 440px; }
+  .pdf-preview { height: 390px; }
 }
 @media (max-width: 390px) {
   .brand-copy strong { font-size: 12px; }.page-heading { flex-direction: column; }
