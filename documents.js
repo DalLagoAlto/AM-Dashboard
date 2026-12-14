@@ -30,7 +30,8 @@ const sectionKey = params.get("section");
 const section = sections[sectionKey];
 const assetId = params.get("id") || window.ASSETS[0].id;
 const asset = window.ASSETS.find((item) => item.id === assetId);
-const files = [];
+const uploadedFiles = [];
+let tabletFiles = [];
 const spreadsheetOnly = sectionKey === "hoeveelhedenstaten";
 
 if (!section || !asset) {
@@ -70,6 +71,8 @@ if (!section || !asset) {
   const openLink = document.querySelector("#pdf-open-link");
   const emptyPreview = document.querySelector("#pdf-empty");
   const uploadLabel = input.parentElement;
+  const localFolderStatus = document.querySelector("#local-folder-status");
+  const refreshLocalFiles = document.querySelector("#refresh-local-files");
 
   if (spreadsheetOnly) {
     input.accept = ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -81,16 +84,18 @@ if (!section || !asset) {
   }
 
   function showDocument(entry) {
-    previewTitle.textContent = entry.file.name;
+    const isPdf = entry.name.toLowerCase().endsWith(".pdf");
+    const isSpreadsheet = entry.name.toLowerCase().endsWith(".xlsx");
+    previewTitle.textContent = entry.name;
     openLink.href = entry.url;
-    if (spreadsheetOnly) {
+    if (!isPdf) {
       preview.hidden = true;
       emptyPreview.hidden = false;
-      emptyPreview.querySelector("strong").textContent = "Excel-bestand toegevoegd";
-      emptyPreview.querySelector("small").textContent = "Download het bestand om de hoeveelhedenstaat te openen.";
-      openLink.download = entry.file.name;
+      emptyPreview.querySelector("strong").textContent = isSpreadsheet ? "Excel-bestand geselecteerd" : "Bestand geselecteerd";
+      emptyPreview.querySelector("small").textContent = "Download het bestand om het op je tablet te openen.";
+      openLink.download = entry.name;
       openLink.target = "_self";
-      openLink.textContent = "Download Excel-bestand ↓";
+      openLink.textContent = `Download ${isSpreadsheet ? "Excel-bestand" : "bestand"} ↓`;
     } else {
       preview.src = entry.url;
       preview.hidden = false;
@@ -104,36 +109,39 @@ if (!section || !asset) {
 
   function renderFiles() {
     list.replaceChildren();
-    document.querySelector("#document-count").textContent = files.length;
-    if (files.length === 0) {
+    const allFiles = [...tabletFiles, ...uploadedFiles];
+    document.querySelector("#document-count").textContent = allFiles.length;
+    if (allFiles.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty-documents";
       empty.innerHTML = spreadsheetOnly
-        ? "<span aria-hidden=\"true\">▧</span><strong>Nog geen Excel-bestanden</strong><small>Voeg een .xlsx-bestand toe om het hier klaar te zetten.</small>"
-        : "<span aria-hidden=\"true\">▧</span><strong>Nog geen PDF-bestanden</strong><small>Voeg een bestand toe om het hier te bekijken.</small>";
+        ? "<span aria-hidden=\"true\">▧</span><strong>Nog geen Excel-bestanden</strong><small>Voeg een .xlsx-bestand toe of koppel de tabletmap.</small>"
+        : "<span aria-hidden=\"true\">▧</span><strong>Nog geen documenten</strong><small>Voeg een bestand toe of koppel de tabletmap.</small>";
       list.append(empty);
       return;
     }
 
-    for (const entry of files) {
+    for (const entry of allFiles) {
+      const isSpreadsheet = entry.name.toLowerCase().endsWith(".xlsx");
+      const isPdf = entry.name.toLowerCase().endsWith(".pdf");
       const button = document.createElement("button");
       button.className = "document-item";
       button.type = "button";
       const icon = document.createElement("span");
-      icon.className = spreadsheetOnly ? "xlsx-icon" : "pdf-icon";
-      icon.textContent = spreadsheetOnly ? "XLSX" : "PDF";
+      icon.className = isSpreadsheet ? "xlsx-icon" : "pdf-icon";
+      icon.textContent = isSpreadsheet ? "XLSX" : isPdf ? "PDF" : "FILE";
       const copy = document.createElement("span");
       copy.className = "document-copy";
       const name = document.createElement("strong");
-      name.textContent = entry.file.name;
+      name.textContent = entry.name;
       const size = document.createElement("small");
-      size.textContent = `${(entry.file.size / 1024).toFixed(0)} KB`;
+      size.textContent = `${(entry.size / 1024).toFixed(0)} KB${entry.source === "tablet" ? " · tablet" : ""}`;
       copy.append(name, size);
       button.append(icon, copy);
       button.addEventListener("click", () => showDocument(entry));
       list.append(button);
     }
-    showDocument(files.at(-1));
+    showDocument(allFiles.at(-1));
   }
 
   input.addEventListener("change", () => {
@@ -151,15 +159,51 @@ if (!section || !asset) {
       return;
     }
     for (const file of selected) {
-      files.push({ file, url: URL.createObjectURL(file) });
+      uploadedFiles.push({
+        name: file.name,
+        size: file.size,
+        url: URL.createObjectURL(file),
+        source: "browser"
+      });
     }
     input.value = "";
     renderFiles();
   });
 
+  async function loadTabletFiles() {
+    refreshLocalFiles.disabled = true;
+    localFolderStatus.className = "local-folder-status";
+    localFolderStatus.textContent = "Bestanden uit de tabletmap ophalen...";
+    try {
+      const response = await fetch(`/api/local-documents?section=${encodeURIComponent(sectionKey)}`, {
+        cache: "no-store"
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `Laden mislukt (${response.status}).`);
+      tabletFiles = result.files.map((file) => ({ ...file, source: "tablet" }));
+      localFolderStatus.className = "local-folder-status success";
+      localFolderStatus.textContent = tabletFiles.length
+        ? `${tabletFiles.length} bestand${tabletFiles.length === 1 ? "" : "en"} gekoppeld vanuit de tabletmap.`
+        : "Map gevonden, maar nog geen geschikte bestanden in deze categorie.";
+    } catch (error) {
+      tabletFiles = [];
+      localFolderStatus.className = "local-folder-status error";
+      localFolderStatus.textContent = error instanceof Error
+        ? `${error.message} Gezocht in /storage/emulated/0/Documents/Brug content.`
+        : "De tabletmap kon niet worden gelezen.";
+    } finally {
+      refreshLocalFiles.disabled = false;
+      renderFiles();
+    }
+  }
+
+  refreshLocalFiles.addEventListener("click", loadTabletFiles);
   renderFiles();
+  loadTabletFiles();
 
   window.addEventListener("pagehide", () => {
-    for (const entry of files) URL.revokeObjectURL(entry.url);
+    for (const entry of uploadedFiles) {
+      if (entry.source === "browser") URL.revokeObjectURL(entry.url);
+    }
   }, { once: true });
 }

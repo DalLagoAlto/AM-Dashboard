@@ -7,11 +7,12 @@ Version 2 is a responsive, multi-page dashboard for civil engineering assets in 
 Requires Node.js 20.19+.
 
 ```bash
+termux-setup-storage
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Run `npm run build` to create the static site in `dist/`.
+In Termux on Android, run `termux-setup-storage` once and grant storage permission. Start the dashboard with `npm run dev` and open the local URL printed by Vite, usually `http://localhost:5173`. The development server binds to localhost only so tablet files are not shared over Wi-Fi. Run `npm run build` to create the static site in `dist/`.
 
 ## Pages
 
@@ -22,6 +23,8 @@ Open the local URL printed by Vite. Run `npm run build` to create the static sit
 - `documents.html?section=bestekken&id=BR-001` — asset-linked PDF pages for bestekken, guarantees, notifications, quantity statements, material research and inspection reports.
 
 The map uses Leaflet and OpenStreetMap tiles. The IFC viewer uses the published `@ifc-lite` parser, geometry, renderer and WASM packages. It requires a recent browser with WebGPU (for example, Chrome or Edge). The upstream project is [LTplus-AG/ifc-lite](https://github.com/LTplus-AG/ifc-lite), licensed under MPL-2.0.
+
+On a Termux development server, document pages read files directly from `/storage/emulated/0/Documents/Brug content`. Create one subfolder per category (for example `Inspectiegegevens`, `Hoeveelheden`, `Materiaal onderzoeken`, `Garantie bepalingen`, or `Meldingen`); files should be directly inside each category folder. The dashboard refreshes that category when opened or when **Ververs tabletmap** is pressed. Quantity statement folders expose `.xlsx` files only. The local-file API is available only to requests originating on the tablet itself; it is not included in the static production build or GitHub Pages deployment.
 
 ## Data and limitations
 
