@@ -10,7 +10,7 @@ const documentsRoot = path.resolve(
   process.env.AM_DOCUMENTS_DIR || "/storage/emulated/0/Documents/Brug content"
 );
 const documentSections = {
-  bestekken: ["bestekken", "bestek", "contractstukken"],
+  bestekken: ["bestekken", "bestekken en", "bestek", "contractstukken"],
   garantiebepalingen: ["garantiebepalingen", "garantie bepalingen", "garanties", "garantie"],
   meldingen: ["meldingen", "melding"],
   hoeveelhedenstaten: ["hoeveelhedenstaten", "hoeveelheden staten", "hoeveelheidsstaten", "hoeveelheden", "hoeveelheidsstaat"],
