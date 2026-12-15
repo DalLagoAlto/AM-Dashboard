@@ -97,9 +97,10 @@ h1 { margin-bottom: 5px; font: 700 23px Manrope, sans-serif; letter-spacing: -.8
 .map-marker { position: absolute; z-index: 2; width: 13px; height: 13px; padding: 0; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 5px #213b3d45; transition: transform .15s, box-shadow .15s; }
 .map-marker:hover, .map-marker.selected { z-index: 3; transform: translate(-50%, -50%) scale(1.45); box-shadow: 0 0 0 4px #ffffff9c, 0 1px 5px #213b3d45; }
 .map-marker.good { background: #48a88b; }.map-marker.attention { background: #e0a23f; }.map-marker.critical { background: #d76761; }
+.map-marker.unknown { background: #89949b; }
 .map-legend { position: absolute; bottom: 11px; left: 12px; display: flex; gap: 12px; padding: 7px 9px; border: 1px solid #e6ebe7; border-radius: 5px; background: #ffffffed; color: #718078; font-size: 8px; }
 .map-legend span { display: flex; align-items: center; gap: 5px; }
-.legend-dot { width: 6px; height: 6px; border-radius: 50%; }.legend-dot.good { background: #48a88b; }.legend-dot.attention { background: #e0a23f; }.legend-dot.critical { background: #d76761; }
+.legend-dot { width: 6px; height: 6px; border-radius: 50%; }.legend-dot.good { background: #48a88b; }.legend-dot.attention { background: #e0a23f; }.legend-dot.critical { background: #d76761; }.legend-dot.unknown { background: #89949b; }
 .map-attribution { position: absolute; right: 9px; bottom: 7px; color: #8c9893; font-size: 7px; }
 .attention-panel { display: flex; flex-direction: column; }
 .count-pill { min-width: 21px; height: 21px; display: grid; place-items: center; border-radius: 50%; background: #fbebea; color: #bf5752; font-size: 9px; font-weight: 700; }
@@ -139,6 +140,7 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 .status-badge i { width: 5px; height: 5px; border-radius: 50%; }.status-badge.good { background: #eaf5f0; color: #39846c; }.status-badge.good i { background: #46a587; }
 .status-badge.attention { background: #fbf3e7; color: #a67b36; }.status-badge.attention i { background: #dca247; }
 .status-badge.critical { background: #faeceb; color: #b8534e; }.status-badge.critical i { background: #d36760; }
+.status-badge.unknown { background: #eef0f1; color: #69767d; }.status-badge.unknown i { background: #89949b; }
 .row-action { border: 0; background: transparent; color: #7593a1; font-size: 14px; }
 .empty-state { padding: 28px; color: #7d8991; text-align: center; font-size: 10px; }
 .table-footer { display: flex; justify-content: space-between; padding: 10px 17px; border-top: 1px solid #eff2f3; color: #9aa4aa; font-size: 8px; }
@@ -157,6 +159,7 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 .asset-summary span { color: #87949b; font-size: 9px; }
 .asset-summary strong { overflow: hidden; color: #3e515d; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .asset-summary .status-value.good { color: var(--green); }.asset-summary .status-value.attention { color: var(--amber); }.asset-summary .status-value.critical { color: var(--red); }
+.asset-summary .status-value.unknown { color: #69767d; }
 .viewer-panel { overflow: hidden; }
 .viewer-heading { gap: 12px; }
 .viewer-actions { flex-wrap: wrap; }

@@ -91,7 +91,7 @@
           <article class="metric-card">
             <div class="metric-top"><span>Totaal objecten</span><span class="metric-icon blue">▤</span></div>
             <div class="metric-value" id="metric-total">—</div>
-            <div class="metric-foot">In beheer in Amsterdam</div>
+            <div class="metric-foot" id="metric-total-foot">In beheer in Amsterdam</div>
           </article>
           <article class="metric-card">
             <div class="metric-top"><span>Goede conditie</span><span class="metric-icon green">✓</span></div>
@@ -133,7 +133,7 @@
                 <path d="M270 65 C315 91 318 127 284 151 C250 176 211 157 215 123 C218 92 240 76 270 65Z"/>
               </svg>
               <div id="map-markers" class="map-markers" aria-label="Constructies op de kaart"></div>
-              <div class="map-legend"><span><i class="legend-dot good"></i> Goed</span><span><i class="legend-dot attention"></i> Aandacht</span><span><i class="legend-dot critical"></i> Kritiek</span></div>
+              <div class="map-legend"><span><i class="legend-dot good"></i> Goed</span><span><i class="legend-dot attention"></i> Aandacht</span><span><i class="legend-dot critical"></i> Kritiek</span><span><i class="legend-dot unknown"></i> Onbekend</span></div>
               <div class="map-attribution">Schematische weergave · voorbeeldlocaties</div>
             </div>
           </article>
@@ -155,7 +155,7 @@
           </div>
           <div class="filters">
             <label><span>Type</span><select id="type-filter"><option value="">Alle typen</option></select></label>
-            <label><span>Status</span><select id="status-filter"><option value="">Alle statussen</option><option value="good">Goed</option><option value="attention">Aandacht</option><option value="critical">Kritiek</option></select></label>
+            <label><span>Status</span><select id="status-filter"><option value="">Alle statussen</option><option value="good">Goed</option><option value="attention">Aandacht</option><option value="critical">Kritiek</option><option value="unknown">Onbekend</option></select></label>
             <span class="result-count" id="result-count"></span>
           </div>
           <div class="table-wrap">

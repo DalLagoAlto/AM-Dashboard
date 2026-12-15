@@ -1,5 +1,5 @@
 const assets = window.ASSETS;
-const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek" };
+const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
 const ifcLiteWasmUrl = import.meta.env.DEV
   ? `${location.origin}/_ifc-lite/ifc-lite_bg.wasm`
   : (await import("@ifc-lite/wasm/ifc-lite_bg.wasm?url")).default;
@@ -28,7 +28,7 @@ document.querySelector("#asset-subtitle").textContent = `${asset.type} · ${asse
 document.querySelector("#asset-id").textContent = asset.id;
 document.querySelector("#asset-type").textContent = asset.type;
 document.querySelector("#asset-neighborhood").textContent = asset.neighborhood;
-document.querySelector("#asset-condition").textContent = `${asset.condition} / 5`;
+document.querySelector("#asset-condition").textContent = asset.condition === null ? "Niet bekend" : `${asset.condition} / 5`;
 document.querySelector("#asset-inspection").textContent = asset.inspection;
 const status = document.querySelector("#asset-status");
 status.textContent = statusNames[asset.status];

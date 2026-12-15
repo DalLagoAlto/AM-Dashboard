@@ -1,7 +1,7 @@
 import { getDeckExpansionAlarm } from "./sensor-state.js";
 
 const assets = window.ASSETS;
-const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek" };
+const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
 const rows = document.querySelector("#asset-rows");
 const markers = document.querySelector("#map-markers");
 const searchInput = document.querySelector("#search-input");
@@ -42,7 +42,7 @@ function renderTable(items) {
       <td><span class="asset-name">${asset.name}</span><span class="asset-id">${asset.id}</span></td>
       <td>${asset.type}</td>
       <td>${asset.neighborhood}</td>
-      <td><span class="condition-score">${asset.condition}<small> / 5</small></span></td>
+      <td><span class="condition-score">${asset.condition === null ? "—" : asset.condition}<small>${asset.condition === null ? "" : " / 5"}</small></span></td>
       <td>${asset.inspection}</td>
       <td><span class="status-badge ${asset.status}"><i></i>${statusNames[asset.status]}</span></td>
       <td><a class="row-action" href="asset.html?id=${encodeURIComponent(asset.id)}" aria-label="Bekijk ${asset.name}">→</a></td>`;
@@ -77,7 +77,7 @@ function renderMarkers(items) {
 }
 
 function renderAttention() {
-  const items = assets.filter((asset) => asset.status !== "good")
+  const items = assets.filter((asset) => asset.status === "attention" || asset.status === "critical")
     .sort((a, b) => (a.status === b.status ? b.condition - a.condition : a.status === "critical" ? -1 : 1))
     .slice(0, 4);
   document.querySelector("#attention-count").textContent = assets.filter((asset) => asset.status === "critical").length;
@@ -99,10 +99,14 @@ function renderAttention() {
 
 function renderMetrics() {
   const counts = assets.reduce((result, asset) => {
-    result[asset.status] += 1;
+    if (Object.hasOwn(result, asset.status)) result[asset.status] += 1;
     return result;
   }, { good: 0, attention: 0, critical: 0 });
+  const unknownCount = assets.filter((asset) => asset.status === "unknown").length;
   document.querySelector("#metric-total").textContent = assets.length;
+  document.querySelector("#metric-total-foot").textContent = unknownCount
+    ? `${assets.length - unknownCount} met status · ${unknownCount} onbekend`
+    : "In beheer in Amsterdam";
   document.querySelector("#metric-good").innerHTML = `${counts.good}<small> objecten</small>`;
   document.querySelector("#metric-attention").innerHTML = `${counts.attention}<small> objecten</small>`;
   document.querySelector("#metric-critical").innerHTML = `${counts.critical}<small> objecten</small>`;
@@ -137,7 +141,7 @@ document.querySelector("#reset-filters").addEventListener("click", () => {
 document.querySelector("#export-button").addEventListener("click", () => {
   const headers = ["ID", "Naam", "Type", "Buurt", "Conditie", "Laatste inspectie", "Status", "Notitie"];
   const csvRows = filteredAssets().map((asset) => [
-    asset.id, asset.name, asset.type, asset.neighborhood, `${asset.condition}/5`,
+    asset.id, asset.name, asset.type, asset.neighborhood, asset.condition === null ? "Niet bekend" : `${asset.condition}/5`,
     asset.inspection, statusNames[asset.status], asset.note
   ]);
   const csv = [headers, ...csvRows].map((line) => line.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(";")).join("\n");

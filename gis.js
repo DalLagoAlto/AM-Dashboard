@@ -2,6 +2,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 const assets = window.ASSETS;
+const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
 const typeFilter = document.querySelector("#gis-type-filter");
 const statusFilter = document.querySelector("#gis-status-filter");
 const count = document.querySelector("#gis-result-count");
@@ -34,7 +35,7 @@ function renderMarkers() {
       radius: asset.status === "critical" ? 9 : 7,
       color: "#fff",
       weight: 2,
-      fillColor: { good: "#48a88b", attention: "#e0a23f", critical: "#d76761" }[asset.status],
+      fillColor: { good: "#48a88b", attention: "#e0a23f", critical: "#d76761", unknown: "#89949b" }[asset.status],
       fillOpacity: 1
     });
     const popup = document.createElement("div");
@@ -42,7 +43,7 @@ function renderMarkers() {
     const name = document.createElement("strong");
     name.textContent = asset.name;
     const location = document.createElement("span");
-    location.textContent = `${asset.type} · ${asset.neighborhood} · ${asset.status}`;
+    location.textContent = `${asset.type} · ${asset.neighborhood} · ${statusNames[asset.status]}`;
     const link = document.createElement("a");
     link.href = `asset.html?id=${encodeURIComponent(asset.id)}`;
     link.textContent = "Open asset →";

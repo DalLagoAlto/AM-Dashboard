@@ -50,12 +50,12 @@
         <section class="panel gis-panel">
           <div class="gis-toolbar">
             <label><span>Type</span><select id="gis-type-filter"><option value="">Alle typen</option></select></label>
-            <label><span>Status</span><select id="gis-status-filter"><option value="">Alle statussen</option><option value="good">Goed</option><option value="attention">Aandacht</option><option value="critical">Kritiek</option></select></label>
+            <label><span>Status</span><select id="gis-status-filter"><option value="">Alle statussen</option><option value="good">Goed</option><option value="attention">Aandacht</option><option value="critical">Kritiek</option><option value="unknown">Onbekend</option></select></label>
             <span class="result-count" id="gis-result-count"></span>
             <button class="subtle-button" id="gis-reset">Kaart herstellen ↗</button>
           </div>
           <div class="gis-map-wrap"><div id="gis-map" role="application" aria-label="Interactieve kaart van Amsterdam"></div><div class="map-warning" id="tile-warning" hidden>Kaarttegels zijn niet bereikbaar. De voorbeeldlocaties blijven zichtbaar.</div></div>
-          <div class="map-legend gis-legend"><span><i class="legend-dot good"></i> Goed</span><span><i class="legend-dot attention"></i> Aandacht</span><span><i class="legend-dot critical"></i> Kritiek</span><span class="gis-note">Locaties zijn indicatief en gebruiken voorbeelddata.</span></div>
+          <div class="map-legend gis-legend"><span><i class="legend-dot good"></i> Goed</span><span><i class="legend-dot attention"></i> Aandacht</span><span><i class="legend-dot critical"></i> Kritiek</span><span><i class="legend-dot unknown"></i> Onbekend</span><span class="gis-note">Locaties zijn indicatief en gebruiken voorbeelddata.</span></div>
         </section>
         <footer class="footer"><span>Kaarttegels © OpenStreetMap-bijdragers</span><span>Amsterdam Assetmanagement <i></i> Prototype</span></footer>
       </main>

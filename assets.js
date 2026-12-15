@@ -11,5 +11,6 @@ window.ASSETS = [
   { id: "BR-009", name: "Schollenbrug", type: "Brug", neighborhood: "Oost", inspection: "12 jul 2026", condition: 3, status: "attention", x: 69, y: 54, lat: 52.345, lng: 4.926, note: "Inspectie van de opleggingen plannen." },
   { id: "KM-010", name: "Kademuur Amstel", type: "Kademuur", neighborhood: "De Pijp", inspection: "03 dec 2026", condition: 4, status: "critical", x: 53, y: 69, lat: 52.351, lng: 4.905, note: "Schadebeeld laten beoordelen en maatregelen bepalen." },
   { id: "BR-011", name: "Eenhoornsluis", type: "Sluis", neighborhood: "Centrum-Oost", inspection: "24 okt 2026", condition: 2, status: "good", x: 59, y: 47, lat: 52.373, lng: 4.91, note: "Geen bijzonderheden bij de laatste inspectie." },
-  { id: "BR-012", name: "Kinkerbrug", type: "Brug", neighborhood: "Oud-West", inspection: "16 mei 2026", condition: 3, status: "attention", x: 32, y: 54, lat: 52.364, lng: 4.87, note: "Inspectie actualiseren; vorige beoordeling ouder dan zes maanden." }
+  { id: "BR-012", name: "Kinkerbrug", type: "Brug", neighborhood: "Oud-West", inspection: "16 mei 2026", condition: 3, status: "attention", x: 32, y: 54, lat: 52.364, lng: 4.87, note: "Inspectie actualiseren; vorige beoordeling ouder dan zes maanden." },
+  { id: "BR-0423", name: "Berlagebrug", type: "Brug", neighborhood: "Rivierenbuurt", inspection: "Niet geregistreerd", condition: null, status: "unknown", x: 58, y: 76, lat: 52.345, lng: 4.921, note: "Conditie en inspectiegegevens nog niet geregistreerd." }
 ];
