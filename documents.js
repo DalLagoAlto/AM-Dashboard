@@ -12,7 +12,7 @@ const sections = {
     description: "Meldingen, storingen en opvolging bij deze asset."
   },
   hoeveelhedenstaten: {
-    title: "Hoeveelhedenstaten",
+    title: "Materialen paspoort",
     description: "Hoeveelheden, meetstaten en calculatiebijlagen."
   },
   materiaalonderzoek: {
@@ -22,6 +22,10 @@ const sections = {
   inspectierapporten: {
     title: "Inspectierapporten",
     description: "Inspectieverslagen en bijbehorende PDF-bijlagen."
+  },
+  afgegevenvergunningen: {
+    title: "Afgegeven Vergunningen",
+    description: "Historische vergunningen en bijbehorende foto's."
   }
 };
 
@@ -63,6 +67,12 @@ if (!section || !asset) {
   document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"]').forEach((link) => {
     link.href = `specifications.html?id=${encodeURIComponent(asset.id)}`;
   });
+  document.querySelectorAll('.nav-link[href^="sensors.html"]').forEach((link) => {
+    link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
+  });
+  document.querySelectorAll('.workspace-nav a[href^="sensors.html"]').forEach((link) => {
+    link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
+  });
 
   const input = document.querySelector("#document-files");
   const list = document.querySelector("#document-list");
@@ -82,13 +92,20 @@ if (!section || !asset) {
     document.querySelector("#pdf-empty strong").textContent = "Selecteer een Excel-bestand";
     document.querySelector("#pdf-empty small").textContent = "Excel-bestanden worden niet direct in deze pagina weergegeven.";
   }
+  if (sectionKey === "afgegevenvergunningen") {
+    input.accept = "application/pdf,.pdf,image/*";
+    uploadLabel.firstChild.textContent = "Vergunning of foto toevoegen";
+    document.querySelector("#document-list-subtitle").textContent = "PDF-vergunningen en foto's bij deze asset";
+  }
 
   function showDocument(entry) {
-    const isPdf = entry.name.toLowerCase().endsWith(".pdf");
+    const extension = entry.name.split(".").at(-1).toLowerCase();
+    const isPdf = extension === "pdf";
+    const isImage = ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(extension);
     const isSpreadsheet = entry.name.toLowerCase().endsWith(".xlsx");
     previewTitle.textContent = entry.name;
     openLink.href = entry.url;
-    if (!isPdf) {
+    if (!isPdf && !isImage) {
       preview.hidden = true;
       emptyPreview.hidden = false;
       emptyPreview.querySelector("strong").textContent = isSpreadsheet ? "Excel-bestand geselecteerd" : "Bestand geselecteerd";
@@ -102,7 +119,7 @@ if (!section || !asset) {
       emptyPreview.hidden = true;
       openLink.removeAttribute("download");
       openLink.target = "_blank";
-      openLink.textContent = "Open in nieuw tabblad ↗";
+      openLink.textContent = isImage ? "Open afbeelding ↗" : "Open in nieuw tabblad ↗";
     }
     openLink.hidden = false;
   }
@@ -123,13 +140,15 @@ if (!section || !asset) {
 
     for (const entry of allFiles) {
       const isSpreadsheet = entry.name.toLowerCase().endsWith(".xlsx");
-      const isPdf = entry.name.toLowerCase().endsWith(".pdf");
+      const extension = entry.name.split(".").at(-1).toLowerCase();
+      const isPdf = extension === "pdf";
+      const isImage = ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(extension);
       const button = document.createElement("button");
       button.className = "document-item";
       button.type = "button";
       const icon = document.createElement("span");
-      icon.className = isSpreadsheet ? "xlsx-icon" : "pdf-icon";
-      icon.textContent = isSpreadsheet ? "XLSX" : isPdf ? "PDF" : "FILE";
+      icon.className = isSpreadsheet ? "xlsx-icon" : isPdf ? "pdf-icon" : isImage ? "image-icon" : "pdf-icon";
+      icon.textContent = isSpreadsheet ? "XLSX" : isPdf ? "PDF" : isImage ? "IMG" : "FILE";
       const copy = document.createElement("span");
       copy.className = "document-copy";
       const name = document.createElement("strong");
@@ -148,11 +167,15 @@ if (!section || !asset) {
     const selected = [...input.files];
     const invalid = selected.find((file) => spreadsheetOnly
       ? !file.name.toLowerCase().endsWith(".xlsx")
-      : file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf"));
+      : sectionKey === "afgegevenvergunningen"
+        ? !file.name.toLowerCase().endsWith(".pdf") && !file.type.startsWith("image/")
+        : file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf"));
     if (invalid) {
       input.setCustomValidity(spreadsheetOnly
         ? `${invalid.name} is geen .xlsx-bestand.`
-        : `${invalid.name} is geen PDF-bestand.`);
+        : sectionKey === "afgegevenvergunningen"
+          ? `${invalid.name} is geen PDF of afbeelding.`
+          : `${invalid.name} is geen PDF-bestand.`);
       input.reportValidity();
       input.setCustomValidity("");
       input.value = "";

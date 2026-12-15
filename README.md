@@ -21,10 +21,15 @@ In Termux on Android, run `termux-setup-storage` once and grant storage permissi
 - `asset.html?id=BR-001` — asset details and local IFC / IFCZIP 3D model viewer.
 - `specifications.html?id=BR-001` — asset-specific PDF preview. PDFs selected here stay in the current browser session.
 - `documents.html?section=bestekken&id=BR-001` — asset-linked PDF pages for bestekken, guarantees, notifications, quantity statements, material research and inspection reports.
+- `documents.html?section=afgegevenvergunningen&id=BR-001` — historical permits as PDFs and images.
+- `sensors.html?id=BR-001` — eight sensor placeholders and the locally stored, approved deck-expansion alarm threshold.
+- `vergunningen-check.html` — STRUCK platform link (set `VITE_STRUCK_PLATFORM_URL` in an untracked `.env.local`; only HTTPS links are accepted).
 
 The map uses Leaflet and OpenStreetMap tiles. The IFC viewer uses the published `@ifc-lite` parser, geometry, renderer and WASM packages. It requires a recent browser with WebGPU (for example, Chrome or Edge). The upstream project is [LTplus-AG/ifc-lite](https://github.com/LTplus-AG/ifc-lite), licensed under MPL-2.0.
 
-On a Termux development server, document pages read files directly from `/storage/emulated/0/Documents/Brug content`. Create one subfolder per category (for example `Inspectiegegevens`, `Hoeveelheden`, `Materiaal onderzoeken`, `Garantie bepalingen`, or `Meldingen`); files should be directly inside each category folder. The dashboard refreshes that category when opened or when **Ververs tabletmap** is pressed. Quantity statement folders expose `.xlsx` files only. The local-file API is available only to requests originating on the tablet itself; it is not included in the static production build or GitHub Pages deployment.
+On a Termux development server, document pages read files directly from `/storage/emulated/0/Documents/Brug content`. Create one subfolder per category (for example `Bestekken`, `Inspectierapporten`, `Hoeveelhedenstaten`, `Materiaal onderzoek`, `Garantie bepalingen`, `Meldingen`, and `Afgegeven Vergunningen`); files should be directly inside each category folder. The dashboard refreshes that category when opened or when **Ververs tabletmap** is pressed. Quantity statement folders, now labelled **Materialen paspoort**, expose `.xlsx` files only. The issued-permit category accepts PDFs and common image formats. The local-file API is available only to requests originating on the tablet itself; it is not included in the static production build or GitHub Pages deployment.
+
+Sensor fields are empty until a sensor source is connected. The overview alarm will blink only when a finite deck-expansion reading is supplied and an approved threshold has been set; no demo measurement or threshold is invented. The threshold is stored locally in the browser.
 
 ## Data and limitations
 

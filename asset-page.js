@@ -43,6 +43,9 @@ document.querySelectorAll('.sidebar .nav-link[href^="asset.html"]').forEach((lin
 document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"]').forEach((link) => {
   link.href = `specifications.html?id=${encodeURIComponent(asset.id)}`;
 });
+document.querySelectorAll('a[href^="sensors.html"]').forEach((link) => {
+  link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
+});
 
 function showStatus(message, isError = false) {
   const loading = document.querySelector("#viewer-loading");

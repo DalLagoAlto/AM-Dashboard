@@ -15,7 +15,8 @@ const documentSections = {
   meldingen: ["meldingen", "melding"],
   hoeveelhedenstaten: ["hoeveelhedenstaten", "hoeveelheden staten", "hoeveelheidsstaten", "hoeveelheden", "hoeveelheidsstaat"],
   materiaalonderzoek: ["materiaalonderzoek", "materiaal onderzoeken", "materiaalonderzoeken"],
-  inspectierapporten: ["inspectierapporten", "inspectierapport", "inspectiegegevens", "inspecties"]
+  inspectierapporten: ["inspectierapporten", "inspectierapport", "inspectiegegevens", "inspecties"],
+  afgegevenvergunningen: ["afgegeven vergunningen", "afgegeven vergunning", "vergunningen"]
 };
 const documentMimeTypes = {
   ".pdf": "application/pdf",
@@ -24,7 +25,13 @@ const documentMimeTypes = {
   ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ".doc": "application/msword",
   ".csv": "text/csv",
-  ".txt": "text/plain"
+  ".txt": "text/plain",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".bmp": "image/bmp"
 };
 
 function normalizeFolderName(value) {
@@ -115,7 +122,7 @@ async function handleLocalDocuments(request, response, next) {
       const bytes = await readFile(filePath);
       const extension = path.extname(requestedName).toLowerCase();
       const mimeType = documentMimeTypes[extension] || "application/octet-stream";
-      const disposition = extension === ".pdf" ? "inline" : "attachment";
+      const disposition = mimeType.startsWith("image/") || extension === ".pdf" ? "inline" : "attachment";
       const encodedName = encodeURIComponent(requestedName).replace(/['()*]/g, (character) =>
         `%${character.charCodeAt(0).toString(16).toUpperCase()}`
       );
@@ -220,7 +227,9 @@ export default defineConfig({
         gis: "gis.html",
         asset: "asset.html",
         specifications: "specifications.html",
-        documents: "documents.html"
+        documents: "documents.html",
+        sensors: "sensors.html",
+        vergunningenCheck: "vergunningen-check.html"
       }
     }
   }

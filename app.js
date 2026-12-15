@@ -1,3 +1,5 @@
+import { getDeckExpansionAlarm } from "./sensor-state.js";
+
 const assets = window.ASSETS;
 const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek" };
 const rows = document.querySelector("#asset-rows");
@@ -106,6 +108,20 @@ function renderMetrics() {
   document.querySelector("#metric-critical").innerHTML = `${counts.critical}<small> objecten</small>`;
 }
 
+function renderDeckExpansionAlert() {
+  const alert = document.querySelector("#deck-expansion-alert");
+  if (!alert) return;
+  const state = getDeckExpansionAlarm();
+  alert.classList.toggle("alarm", state.state === "alarm");
+  alert.classList.toggle("normal", state.state === "normal");
+  const message = document.querySelector("#deck-expansion-alert-message");
+  message.textContent = state.state === "alarm"
+    ? `ALARM · ${state.reading} mm (grens ${state.threshold} mm)`
+    : state.state === "normal"
+      ? `${state.reading} mm · onder grenswaarde ${state.threshold} mm`
+      : "Sensordata of goedgekeurde alarmgrens niet ingesteld";
+}
+
 function render() {
   const items = filteredAssets();
   renderTable(items);
@@ -138,3 +154,4 @@ populateTypes();
 renderMetrics();
 renderAttention();
 render();
+renderDeckExpansionAlert();
