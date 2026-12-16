@@ -2,6 +2,7 @@ const assets = window.ASSETS;
 const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
 let viewer;
 let ifcLoader;
+let xktLoader;
 let currentModel;
 let loadSequence = 0;
 const fileBuffers = new Map();
@@ -70,8 +71,8 @@ function initializeAssetPage() {
     input.value = "";
     if (!file) return;
     const sequence = ++loadSequence;
-    if (!/\.(ifc|ifczip|step|stp)$/i.test(file.name)) {
-      showStatus("Kies een IFC-, IFCZIP-, STEP- of STP-bestand.", true);
+    if (!/\.(ifc|ifczip|xkt|step|stp)$/i.test(file.name)) {
+      showStatus("Kies een IFC-, IFCZIP-, XKT-, STEP- of STP-bestand.", true);
       return;
     }
     const canvas = document.querySelector("#ifc-canvas");
@@ -88,32 +89,44 @@ function initializeAssetPage() {
 
     try {
       if (!viewer) {
-        const [{ Viewer, WebIFCLoaderPlugin }, WebIFC, wasmModule] = await Promise.all([
+        const [{ Viewer, WebIFCLoaderPlugin, XKTLoaderPlugin }, WebIFC, wasmModule] = await Promise.all([
           import("@xeokit/xeokit-sdk"),
           import("web-ifc"),
           import("web-ifc/web-ifc.wasm?url")
         ]);
         const wasmUrl = wasmModule.default;
         viewer = new Viewer({ canvasId: "ifc-canvas" });
-        const ifcAPI = new WebIFC.IfcAPI();
-        ifcAPI.SetWasmPath(wasmUrl.slice(0, wasmUrl.lastIndexOf("/") + 1));
-        showStatus("IFC-parser initialiseren...");
-        await ifcAPI.Init();
-        if (sequence !== loadSequence) return;
         const dataSource = {
           getIFC(src, ok, error) {
             const buffer = fileBuffers.get(src);
             if (buffer) ok(buffer);
             else error("IFC-bestand niet gevonden in het geheugen.");
+          },
+          getXKT(src, ok, error) {
+            const buffer = fileBuffers.get(src);
+            if (buffer) ok(buffer);
+            else error("XKT-bestand niet gevonden in het geheugen.");
           }
         };
+        xktLoader = new XKTLoaderPlugin(viewer, { dataSource });
+        const ifcAPI = new WebIFC.IfcAPI();
+        ifcAPI.SetWasmPath(wasmUrl.slice(0, wasmUrl.lastIndexOf("/") + 1));
+        showStatus("IFC-parser initialiseren...");
+        await ifcAPI.Init();
+        if (sequence !== loadSequence) return;
         ifcLoader = new WebIFCLoaderPlugin(viewer, { WebIFC, IfcAPI: ifcAPI, dataSource });
       }
       if (sequence !== loadSequence) return;
-      showStatus("IFC-bestand laden...");
+      const isXkt = /\.xkt$/i.test(file.name);
+      showStatus(`${isXkt ? "XKT" : "IFC"}-bestand laden...`);
       const objectUrl = URL.createObjectURL(file);
       fileBuffers.set(objectUrl, await file.arrayBuffer());
-      const model = ifcLoader.load({ id: `ifc-model-${sequence}`, src: objectUrl, excludeTypes: ["IfcSpace"] });
+      const loader = isXkt ? xktLoader : ifcLoader;
+      const model = loader.load({
+        id: `model-${sequence}`,
+        src: objectUrl,
+        ...(isXkt ? {} : { excludeTypes: ["IfcSpace"] })
+      });
       model.on("loaded", () => {
         fileBuffers.delete(objectUrl);
         URL.revokeObjectURL(objectUrl);
