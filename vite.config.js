@@ -66,6 +66,30 @@ async function findDocumentFolder(section) {
   return { path: path.join(documentsRoot, matches[0].name) };
 }
 
+async function collectSectionFiles(root, dir, section, depth, files) {
+  if (depth > 3) return;
+  const entries = await readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith("~$")) continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      await collectSectionFiles(root, fullPath, section, depth + 1, files);
+      continue;
+    }
+    if (!entry.isFile() && !entry.isSymbolicLink()) continue;
+    if (section === "hoeveelhedenstaten" && !entry.name.toLowerCase().endsWith(".xlsx")) continue;
+    const fileStat = await lstat(fullPath);
+    if (!fileStat.isFile()) continue;
+    const relativePath = path.relative(root, fullPath).split(path.sep).join("/");
+    files.push({
+      name: relativePath,
+      size: fileStat.size,
+      modifiedAt: fileStat.mtime.toISOString(),
+      url: `/api/local-documents?section=${encodeURIComponent(section)}&file=${encodeURIComponent(relativePath)}`
+    });
+  }
+}
+
 async function handleLocalDocuments(request, response, next) {
   if (!request.url?.startsWith("/api/local-documents")) {
     next();
@@ -104,7 +128,8 @@ async function handleLocalDocuments(request, response, next) {
 
   const requestedName = requestUrl.searchParams.get("file");
   if (requestedName !== null) {
-    if (!requestedName || path.basename(requestedName) !== requestedName || requestedName.includes("\0")) {
+    const normalized = path.normalize(requestedName);
+    if (!requestedName || requestedName.includes("\0") || path.isAbsolute(normalized) || normalized === ".." || normalized.startsWith(`..${path.sep}`)) {
       jsonResponse(response, 400, { error: "Ongeldige bestandsnaam." });
       return;
     }
@@ -112,7 +137,11 @@ async function handleLocalDocuments(request, response, next) {
       jsonResponse(response, 415, { error: "Hoeveelhedenstaten zijn alleen als .xlsx beschikbaar." });
       return;
     }
-    const filePath = path.join(folder.path, requestedName);
+    const filePath = path.join(folder.path, normalized);
+    if (filePath !== folder.path && !filePath.startsWith(folder.path + path.sep)) {
+      jsonResponse(response, 400, { error: "Ongeldige bestandsnaam." });
+      return;
+    }
     try {
       const fileStat = await lstat(filePath);
       if (!fileStat.isFile() || fileStat.isSymbolicLink()) {
@@ -148,19 +177,8 @@ async function handleLocalDocuments(request, response, next) {
   }
 
   try {
-    const entries = await readdir(folder.path, { withFileTypes: true });
     const files = [];
-    for (const entry of entries) {
-      if (!entry.isFile() || entry.name.startsWith("~$")) continue;
-      if (section === "hoeveelhedenstaten" && !entry.name.toLowerCase().endsWith(".xlsx")) continue;
-      const fileStat = await lstat(path.join(folder.path, entry.name));
-      files.push({
-        name: entry.name,
-        size: fileStat.size,
-        modifiedAt: fileStat.mtime.toISOString(),
-        url: `/api/local-documents?section=${encodeURIComponent(section)}&file=${encodeURIComponent(entry.name)}`
-      });
-    }
+    await collectSectionFiles(folder.path, folder.path, section, 0, files);
     files.sort((first, second) => first.name.localeCompare(second.name, "nl"));
     jsonResponse(response, 200, { section, files });
   } catch (error) {
