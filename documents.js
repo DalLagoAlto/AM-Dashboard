@@ -34,9 +34,64 @@ const sectionKey = params.get("section");
 const section = sections[sectionKey];
 const assetId = params.get("id") || window.ASSETS[0].id;
 const asset = window.ASSETS.find((item) => item.id === assetId);
-const uploadedFiles = [];
+let uploadedFiles = [];
 let tabletFiles = [];
 const spreadsheetOnly = sectionKey === "hoeveelhedenstaten";
+
+const uploadDbName = "am-dashboard-uploads";
+const uploadStoreName = "files";
+
+function openUploadDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(uploadDbName, 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore(uploadStoreName, { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function saveUploadedFile(section, file) {
+  return openUploadDb()
+    .then((db) => new Promise((resolve, reject) => {
+      const transaction = db.transaction(uploadStoreName, "readwrite");
+      transaction.objectStore(uploadStoreName).put({
+        id: `${section}:${file.name}`,
+        section,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        blob: file
+      });
+      transaction.oncomplete = () => { db.close(); resolve(); };
+      transaction.onerror = () => { db.close(); reject(transaction.error); };
+    }))
+    .catch(() => {});
+}
+
+async function loadUploadedFiles(section) {
+  try {
+    const db = await openUploadDb();
+    const records = await new Promise((resolve, reject) => {
+      const transaction = db.transaction(uploadStoreName, "readonly");
+      const request = transaction.objectStore(uploadStoreName).getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return records
+      .filter((record) => record.section === section && record.blob)
+      .map((record) => ({
+        name: record.name,
+        size: record.size,
+        url: URL.createObjectURL(record.blob),
+        source: "browser"
+      }));
+  } catch {
+    return [];
+  }
+}
 
 if (!section || !asset) {
   document.querySelector(".spec-layout").hidden = true;
@@ -182,12 +237,20 @@ if (!section || !asset) {
       return;
     }
     for (const file of selected) {
-      uploadedFiles.push({
+      const entry = {
         name: file.name,
         size: file.size,
         url: URL.createObjectURL(file),
         source: "browser"
-      });
+      };
+      const existing = uploadedFiles.findIndex((item) => item.name === file.name);
+      if (existing !== -1) {
+        URL.revokeObjectURL(uploadedFiles[existing].url);
+        uploadedFiles[existing] = entry;
+      } else {
+        uploadedFiles.push(entry);
+      }
+      void saveUploadedFile(sectionKey, file);
     }
     input.value = "";
     renderFiles();
@@ -222,11 +285,9 @@ if (!section || !asset) {
 
   refreshLocalFiles.addEventListener("click", loadTabletFiles);
   renderFiles();
-  loadTabletFiles();
-
-  window.addEventListener("pagehide", () => {
-    for (const entry of uploadedFiles) {
-      if (entry.source === "browser") URL.revokeObjectURL(entry.url);
-    }
-  }, { once: true });
+  loadUploadedFiles(sectionKey).then((stored) => {
+    uploadedFiles = stored;
+    renderFiles();
+  });
+  window.addEventListener("pageshow", loadTabletFiles);
 }
