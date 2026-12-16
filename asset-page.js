@@ -4,6 +4,7 @@ let viewer;
 let ifcLoader;
 let currentModel;
 let loadSequence = 0;
+const fileBuffers = new Map();
 
 function initializeAssetPage() {
   const assetId = new URLSearchParams(location.search).get("id") || assets[0].id;
@@ -99,13 +100,22 @@ function initializeAssetPage() {
         showStatus("IFC-parser initialiseren...");
         await ifcAPI.Init();
         if (sequence !== loadSequence) return;
-        ifcLoader = new WebIFCLoaderPlugin(viewer, { WebIFC, IfcAPI: ifcAPI });
+        const dataSource = {
+          getIFC(src, ok, error) {
+            const buffer = fileBuffers.get(src);
+            if (buffer) ok(buffer);
+            else error("IFC-bestand niet gevonden in het geheugen.");
+          }
+        };
+        ifcLoader = new WebIFCLoaderPlugin(viewer, { WebIFC, IfcAPI: ifcAPI, dataSource });
       }
       if (sequence !== loadSequence) return;
       showStatus("IFC-bestand laden...");
       const objectUrl = URL.createObjectURL(file);
+      fileBuffers.set(objectUrl, await file.arrayBuffer());
       const model = ifcLoader.load({ id: `ifc-model-${sequence}`, src: objectUrl, excludeTypes: ["IfcSpace"] });
       model.on("loaded", () => {
+        fileBuffers.delete(objectUrl);
         URL.revokeObjectURL(objectUrl);
         if (sequence !== loadSequence) return;
         currentModel = model;
@@ -115,6 +125,7 @@ function initializeAssetPage() {
         hideStatus();
       });
       model.on("error", (message) => {
+        fileBuffers.delete(objectUrl);
         URL.revokeObjectURL(objectUrl);
         if (sequence !== loadSequence) return;
         const text = message instanceof Error ? message.message : typeof message === "string" && message ? message : "onbekende fout";
