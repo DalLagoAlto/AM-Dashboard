@@ -9,10 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@ifc-lite/geometry": "10.1.0",
-    "@ifc-lite/parser": "11.4.3",
-    "@ifc-lite/renderer": "9.0.0",
-    "@ifc-lite/wasm": "16.0.0",
+    "@xeokit/xeokit-sdk": "^2.6.115",
     "leaflet": "^1.9.4"
   },
   "devDependencies": {

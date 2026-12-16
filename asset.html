@@ -57,16 +57,16 @@
         </section>
         <section class="panel viewer-panel">
           <div class="panel-heading viewer-heading"><div><h2>3D-model</h2><p>IFC / STEP-model lokaal laden en in de browser bekijken</p></div>
-            <div class="viewer-actions"><label class="primary-button file-button">Kies IFC/STEP-bestand<input id="ifc-file" type="file" accept=".ifc,.step,.stp,.ifczip,application/step,application/ifc,application/zip"></label><button class="subtle-button" id="fit-model" disabled>Passend in beeld</button></div>
+            <div class="viewer-actions"><label class="primary-button file-button">Kies IFC/STEP-bestand<input id="ifc-file" type="file" accept=".ifc,.ifczip,.step,.stp,application/zip,application/octet-stream,*/*"></label><button class="subtle-button" id="fit-model" disabled>Passend in beeld</button></div>
           </div>
           <div class="viewer-frame">
             <canvas id="ifc-canvas" aria-label="3D IFC-modelweergave"></canvas>
-            <div class="viewer-placeholder" id="viewer-placeholder"><span class="viewer-cube" aria-hidden="true">◇</span><strong>Nog geen model geladen</strong><span>Selecteer een IFC- of IFCZIP-bestand om de 3D-weergave te starten.</span></div>
+            <div class="viewer-placeholder" id="viewer-placeholder"><span class="viewer-cube" aria-hidden="true">◇</span><strong>Nog geen model geladen</strong><span>Selecteer een IFC-bestand om de 3D-weergave te starten.</span></div>
             <div class="viewer-loading" id="viewer-loading" hidden><span class="spinner"></span><span id="viewer-status">Model voorbereiden...</span></div>
           </div>
-          <div class="viewer-foot"><span id="model-info">De geometrie wordt lokaal in je browser verwerkt.</span><span>IFC-Lite · WebGPU</span></div>
+          <div class="viewer-foot"><span id="model-info">De geometrie wordt lokaal in je browser verwerkt.</span><span>xeokit · WebGL</span></div>
         </section>
-        <p class="license-note">3D-weergave met <a href="https://github.com/LTplus-AG/ifc-lite" target="_blank" rel="noreferrer">IFC-Lite</a>, open source onder MPL-2.0. WebGPU-ondersteuning is vereist.</p>
+        <p class="license-note">3D-weergave met <a href="https://github.com/xeokit/xeokit-sdk" target="_blank" rel="noreferrer">xeokit-sdk</a> (WebIFC), open source onder AGPL-3.0. WebGL-ondersteuning is vereist.</p>
         <footer class="footer"><span>Modelbestanden worden niet naar een server geüpload.</span><span>Amsterdam Assetmanagement <i></i> Prototype</span></footer>
       </main>
     </div>
