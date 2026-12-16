@@ -7,6 +7,73 @@ let renderer;
 let geometry;
 let loadSequence = 0;
 
+function syncCanvasSize() {
+  const canvas = document.querySelector("#ifc-canvas");
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (!renderer || width <= 0 || height <= 0) return;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.resize(Math.floor(width * ratio), Math.floor(height * ratio));
+  renderer.requestRender();
+}
+
+function setupViewerInteractions() {
+  const canvas = document.querySelector("#ifc-canvas");
+  const pointers = new Map();
+  let lastPinchDistance = 0;
+  let lastPinchCenter = null;
+
+  canvas.addEventListener("pointerdown", (event) => {
+    canvas.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 2) {
+      const [first, second] = [...pointers.values()];
+      lastPinchDistance = Math.hypot(first.x - second.x, first.y - second.y);
+      lastPinchCenter = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+    }
+  });
+
+  canvas.addEventListener("pointermove", (event) => {
+    if (!renderer || !pointers.has(event.pointerId)) return;
+    const previous = pointers.get(event.pointerId);
+    const deltaX = event.clientX - previous.x;
+    const deltaY = event.clientY - previous.y;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const camera = renderer.getCamera();
+    if (pointers.size === 1) {
+      camera.orbit(deltaX, deltaY);
+    } else if (pointers.size === 2) {
+      const [first, second] = [...pointers.values()];
+      const distance = Math.hypot(first.x - second.x, first.y - second.y);
+      const center = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      if (lastPinchDistance > 0 && distance > 0) camera.zoom((lastPinchDistance - distance) * 0.5);
+      if (lastPinchCenter) camera.pan(center.x - lastPinchCenter.x, center.y - lastPinchCenter.y);
+      lastPinchDistance = distance;
+      lastPinchCenter = center;
+    }
+    renderer.requestRender();
+  });
+
+  const endPointer = (event) => {
+    pointers.delete(event.pointerId);
+    if (pointers.size < 2) {
+      lastPinchDistance = 0;
+      lastPinchCenter = null;
+    }
+  };
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  canvas.addEventListener("wheel", (event) => {
+    if (!renderer) return;
+    event.preventDefault();
+    renderer.getCamera().zoom(event.deltaY, false, event.offsetX, event.offsetY, canvas.clientWidth, canvas.clientHeight);
+    renderer.requestRender();
+  }, { passive: false });
+
+  new ResizeObserver(syncCanvasSize).observe(canvas);
+}
+
 function initializeAssetPage() {
 const assetId = new URLSearchParams(location.search).get("id") || assets[0].id;
 const asset = assets.find((item) => item.id === assetId);
@@ -100,6 +167,7 @@ document.querySelector("#ifc-file").addEventListener("change", async (event) => 
     if (!renderer) {
       renderer = new Renderer(document.querySelector("#ifc-canvas"));
       await renderer.init();
+      syncCanvasSize();
     }
     if (!geometry) {
       geometry = new GeometryProcessor({ tessellationQuality: "medium" });
@@ -138,6 +206,8 @@ document.querySelector("#fit-model").addEventListener("click", () => {
   renderer?.fitToView();
   renderer?.requestRender();
 });
+
+setupViewerInteractions();
 }
 
 initializeAssetPage();
