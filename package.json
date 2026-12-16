@@ -13,7 +13,8 @@
     "@ifc-lite/parser": "11.4.3",
     "@ifc-lite/renderer": "9.0.0",
     "@ifc-lite/wasm": "16.0.0",
-    "leaflet": "^1.9.4"
+    "leaflet": "^1.9.4",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "vite": "^7.3.1"

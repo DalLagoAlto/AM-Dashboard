@@ -153,11 +153,46 @@ if (!section || !asset) {
     document.querySelector("#document-list-subtitle").textContent = "PDF-vergunningen en foto's bij deze asset";
   }
 
+  let previewSequence = 0;
+
+  async function renderPdfPages(entry, sequence) {
+    const [{ getDocument, GlobalWorkerOptions }, workerModule] = await Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.min.mjs?url")
+    ]);
+    GlobalWorkerOptions.workerSrc = workerModule.default;
+    const response = await fetch(entry.url);
+    if (!response.ok) throw new Error(`PDF ophalen mislukt (${response.status}).`);
+    const data = new Uint8Array(await response.arrayBuffer());
+    const pdf = await getDocument({ data }).promise;
+    if (sequence !== previewSequence) return;
+    const maxPages = Math.min(pdf.numPages, 25);
+    for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
+      if (sequence !== previewSequence) return;
+      const page = await pdf.getPage(pageNumber);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = Math.min((preview.clientWidth || 600) / baseViewport.width, 2) * (window.devicePixelRatio || 1);
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      preview.append(canvas);
+      await page.render({ canvasContext: canvas.getContext("2d"), canvas, viewport }).promise;
+      page.cleanup();
+    }
+    if (pdf.numPages > maxPages) {
+      const note = document.createElement("small");
+      note.textContent = `Alleen de eerste ${maxPages} van ${pdf.numPages} pagina's worden weergegeven.`;
+      preview.append(note);
+    }
+  }
+
   function showDocument(entry) {
     const extension = entry.name.split(".").at(-1).toLowerCase();
     const isPdf = extension === "pdf";
     const isImage = ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(extension);
     const isSpreadsheet = entry.name.toLowerCase().endsWith(".xlsx");
+    const sequence = ++previewSequence;
     previewTitle.textContent = entry.name;
     openLink.href = entry.url;
     if (!isPdf && !isImage) {
@@ -169,12 +204,29 @@ if (!section || !asset) {
       openLink.target = "_self";
       openLink.textContent = `Download ${isSpreadsheet ? "Excel-bestand" : "bestand"} ↓`;
     } else {
-      preview.src = entry.url;
+      preview.replaceChildren();
       preview.hidden = false;
       emptyPreview.hidden = true;
       openLink.removeAttribute("download");
       openLink.target = "_blank";
       openLink.textContent = isImage ? "Open afbeelding ↗" : "Open in nieuw tabblad ↗";
+      if (isImage) {
+        const image = document.createElement("img");
+        image.src = entry.url;
+        image.alt = entry.name;
+        preview.append(image);
+      } else {
+        const loading = document.createElement("small");
+        loading.textContent = "PDF renderen...";
+        preview.append(loading);
+        renderPdfPages(entry, sequence).catch((error) => {
+          if (sequence !== previewSequence) return;
+          preview.replaceChildren();
+          const message = document.createElement("small");
+          message.textContent = error instanceof Error ? `PDF kon niet worden weergegeven: ${error.message}` : "PDF kon niet worden weergegeven.";
+          preview.append(message);
+        });
+      }
     }
     openLink.hidden = false;
   }
