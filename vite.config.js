@@ -1,11 +1,7 @@
 import { defineConfig } from "vite";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const ifcLiteWasmPath = fileURLToPath(
-  new URL("./node_modules/@ifc-lite/wasm/pkg/ifc-lite_bg.wasm", import.meta.url)
-);
 const documentsRoot = path.resolve(
   process.env.AM_DOCUMENTS_DIR || "/storage/emulated/0/Documents/Brug content"
 );
@@ -190,43 +186,16 @@ async function handleLocalDocuments(request, response, next) {
   }
 }
 
-function ifcLiteWasmDevAsset() {
-  const assetPaths = new Set([
-    "/_ifc-lite/ifc-lite_bg.wasm",
-    "/node_modules/.vite/deps/ifc-lite_bg.wasm",
-    "/node_modules/@ifc-lite/wasm/pkg/ifc-lite_bg.wasm"
-  ]);
-
+function localDocumentsApi() {
   return {
-    name: "ifc-lite-wasm-dev-asset",
+    name: "local-documents-api",
     configureServer(server) {
-      server.middlewares.use(async (request, response, next) => {
-        const pathname = request.url?.split("?")[0];
-        if (pathname === "/api/local-documents" || pathname?.startsWith("/api/local-documents/")) {
-          await handleLocalDocuments(request, response, next);
+      server.middlewares.use((request, response, next) => {
+        if (request.url?.startsWith("/api/local-documents")) {
+          void handleLocalDocuments(request, response, next);
           return;
         }
-        if (!pathname || !assetPaths.has(pathname)) {
-          next();
-          return;
-        }
-
-        if (request.method !== "GET" && request.method !== "HEAD") {
-          response.statusCode = 405;
-          response.end();
-          return;
-        }
-
-        try {
-          const bytes = await readFile(ifcLiteWasmPath);
-          response.statusCode = 200;
-          response.setHeader("Content-Type", "application/wasm");
-          response.setHeader("Content-Length", bytes.byteLength);
-          response.setHeader("Cache-Control", "no-cache");
-          response.end(request.method === "HEAD" ? undefined : bytes);
-        } catch (error) {
-          next(error);
-        }
+        next();
       });
     }
   };
@@ -234,8 +203,7 @@ function ifcLiteWasmDevAsset() {
 
 export default defineConfig({
   base: "./",
-  plugins: [ifcLiteWasmDevAsset()],
-  worker: { format: "es" },
+  plugins: [localDocumentsApi()],
   server: { host: "127.0.0.1" },
   preview: { host: "127.0.0.1" },
   build: {

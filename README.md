@@ -18,14 +18,14 @@ In Termux on Android, run `termux-setup-storage` once and grant storage permissi
 
 - `index.html` — citywide overview, status metrics and searchable asset register.
 - `gis.html` — interactive Amsterdam GIS map with status/type filters and links to assets.
-- `asset.html?id=BR-001` — asset details and local IFC / IFCZIP 3D model viewer.
+- `asset.html?id=BR-001` — asset details and local IFC 3D model viewer (xeokit-sdk / WebIFC, WebGL).
 - `specifications.html?id=BR-001` — asset-specific PDF preview. PDFs selected here stay in the current browser session.
 - `documents.html?section=bestekken&id=BR-001` — asset-linked PDF pages for bestekken, guarantees, notifications, quantity statements, material research and inspection reports.
 - `documents.html?section=afgegevenvergunningen&id=BR-001` — historical permits as PDFs and images.
 - `sensors.html?id=BR-001` — eight sensor placeholders and the locally stored, approved deck-expansion alarm threshold.
 - `vergunningen-check.html` — STRUCK platform link (set `VITE_STRUCK_PLATFORM_URL` in an untracked `.env.local`; only HTTPS links are accepted).
 
-The map uses Leaflet and OpenStreetMap tiles. The IFC viewer uses the published `@ifc-lite` parser, geometry, renderer and WASM packages. It requires a recent browser with WebGPU (for example, Chrome or Edge). The upstream project is [LTplus-AG/ifc-lite](https://github.com/LTplus-AG/ifc-lite), licensed under MPL-2.0.
+The map uses Leaflet and OpenStreetMap tiles. The IFC viewer uses [xeokit-sdk](https://github.com/xeokit/xeokit-sdk) with its WebIFC loader (`web-ifc.wasm`), rendered with WebGL, so it works in any browser with WebGL support (no WebGPU required), including Firefox and most Android Chrome builds. xeokit-sdk is open source under AGPL-3.0.
 
 On a Termux development server, document pages read files directly from `/storage/emulated/0/Documents/Brug content`. Create one subfolder per category (for example `Bestekken`, `Inspectierapporten`, `Hoeveelhedenstaten`, `Materiaal onderzoek`, `Garantie bepalingen`, `Meldingen`, and `Afgegeven Vergunningen`); files inside each category folder are listed automatically, including files in nested subfolders up to three levels deep (shown with their relative path). The dashboard refreshes that category when opened or when **Ververs tabletmap** is pressed. Quantity statement folders, now labelled **Materialen paspoort**, expose `.xlsx` files only. The issued-permit category accepts PDFs and common image formats. The local-file API is available only to requests originating on the tablet itself; it is not included in the static production build or GitHub Pages deployment.
 
