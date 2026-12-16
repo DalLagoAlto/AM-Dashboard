@@ -4,6 +4,7 @@ let viewer;
 let ifcLoader;
 let currentModel;
 let loadSequence = 0;
+const fileBuffers = new Map();
 
 function initializeAssetPage() {
   const assetId = new URLSearchParams(location.search).get("id") || assets[0].id;
@@ -87,21 +88,34 @@ function initializeAssetPage() {
 
     try {
       if (!viewer) {
-        const [{ Viewer, WebIFCLoaderPlugin }, wasmModule] = await Promise.all([
+        const [{ Viewer, WebIFCLoaderPlugin }, WebIFC, wasmModule] = await Promise.all([
           import("@xeokit/xeokit-sdk"),
-          import("@xeokit/xeokit-sdk/dist/web-ifc.wasm?url")
+          import("web-ifc"),
+          import("web-ifc/web-ifc.wasm?url")
         ]);
         const wasmUrl = wasmModule.default;
         viewer = new Viewer({ canvasId: "ifc-canvas" });
-        ifcLoader = new WebIFCLoaderPlugin(viewer, {
-          wasmPath: wasmUrl.slice(0, wasmUrl.lastIndexOf("/") + 1),
-          objectDefaults: { IfcSpace: { visible: false } }
-        });
+        const ifcAPI = new WebIFC.IfcAPI();
+        ifcAPI.SetWasmPath(wasmUrl.slice(0, wasmUrl.lastIndexOf("/") + 1));
+        showStatus("IFC-parser initialiseren...");
+        await ifcAPI.Init();
+        if (sequence !== loadSequence) return;
+        const dataSource = {
+          getIFC(src, ok, error) {
+            const buffer = fileBuffers.get(src);
+            if (buffer) ok(buffer);
+            else error("IFC-bestand niet gevonden in het geheugen.");
+          }
+        };
+        ifcLoader = new WebIFCLoaderPlugin(viewer, { WebIFC, IfcAPI: ifcAPI, dataSource });
       }
       if (sequence !== loadSequence) return;
+      showStatus("IFC-bestand laden...");
       const objectUrl = URL.createObjectURL(file);
-      const model = ifcLoader.load({ id: `ifc-model-${sequence}`, src: objectUrl });
+      fileBuffers.set(objectUrl, await file.arrayBuffer());
+      const model = ifcLoader.load({ id: `ifc-model-${sequence}`, src: objectUrl, excludeTypes: ["IfcSpace"] });
       model.on("loaded", () => {
+        fileBuffers.delete(objectUrl);
         URL.revokeObjectURL(objectUrl);
         if (sequence !== loadSequence) return;
         currentModel = model;
@@ -111,13 +125,15 @@ function initializeAssetPage() {
         hideStatus();
       });
       model.on("error", (message) => {
+        fileBuffers.delete(objectUrl);
         URL.revokeObjectURL(objectUrl);
         if (sequence !== loadSequence) return;
-        showStatus(typeof message === "string" && message ? message : "Het IFC-bestand kon niet worden geladen.", true);
+        const text = message instanceof Error ? message.message : typeof message === "string" && message ? message : "onbekende fout";
+        showStatus(`Het IFC-bestand kon niet worden geladen: ${text}`, true);
       });
     } catch (error) {
       console.error("IFC model kon niet worden geladen:", error);
-      showStatus(error instanceof Error ? error.message : "Het IFC-bestand kon niet worden geladen.", true);
+      showStatus(`Het IFC-bestand kon niet worden geladen: ${error instanceof Error ? error.message : String(error)}`, true);
     }
   });
 
