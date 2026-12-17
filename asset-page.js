@@ -68,9 +68,21 @@ function initializeAssetPage() {
 
   input.addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
-    input.value = "";
     if (!file) return;
     const sequence = ++loadSequence;
+    let fileData = null;
+    try {
+      fileData = await file.arrayBuffer();
+    } catch {
+      try {
+        fileData = await new Response(file).arrayBuffer();
+      } catch { /* val door naar melding hieronder */ }
+    }
+    input.value = "";
+    if (!fileData || fileData.byteLength === 0) {
+      showStatus("Het bestand kon niet worden gelezen. Kopieer het bestand eerst naar de interne opslag van de tablet (bijv. via de bestanden-app) en probeer het opnieuw.", true);
+      return;
+    }
     if (!/\.(ifc|ifczip|xkt|step|stp)$/i.test(file.name)) {
       showStatus("Kies een IFC-, IFCZIP-, XKT-, STEP- of STP-bestand.", true);
       return;
@@ -120,7 +132,7 @@ function initializeAssetPage() {
       const isXkt = /\.xkt$/i.test(file.name);
       showStatus(`${isXkt ? "XKT" : "IFC"}-bestand laden...`);
       const objectUrl = URL.createObjectURL(file);
-      fileBuffers.set(objectUrl, await file.arrayBuffer());
+      fileBuffers.set(objectUrl, fileData);
       const loader = isXkt ? xktLoader : ifcLoader;
       const model = loader.load({
         id: `model-${sequence}`,
