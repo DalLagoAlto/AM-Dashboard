@@ -1,0 +1,104 @@
+// Imports the official City of Amsterdam "civiele constructies" dataset (bridges)
+// from the Datapunt API and regenerates assets.js with real WGS84 coordinates.
+// Usage: npm run import:assets
+import { writeFile } from "node:fs/promises";
+import proj4 from "proj4";
+
+const API_BASE = "https://api.data.amsterdam.nl/v1/civieleconstructies/brug";
+const PAGE_SIZE = 500;
+
+proj4.defs(
+  "EPSG:28992",
+  "+proj=sterea +lat_0=52.15616055555555 +lon_0=5.38763888888889 +k=0.9999079 +x_0=155000 +y_0=463000 +ellps=bessel +units=m +no_defs"
+);
+const rdToWgs84 = (x, y) => {
+  const [lng, lat] = proj4("EPSG:28992", "EPSG:4326", [x, y]);
+  return { lat, lng };
+};
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; } else inQuotes = false;
+      } else field += ch;
+    } else if (ch === '"') inQuotes = true;
+    else if (ch === ",") { row.push(field); field = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      if (row.length > 1 || row[0] !== "") rows.push(row);
+      row = [];
+    } else field += ch;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  const header = rows[0];
+  return rows.slice(1).map((cells) => Object.fromEntries(header.map((h, i) => [h, cells[i] ?? ""])));
+}
+
+function polygonCentroid(wkt) {
+  const match = wkt.match(/POLYGON\s*\(\(([^)]+)\)\)/i);
+  if (!match) return null;
+  const points = match[1].trim().split(",").map((pair) => pair.trim().split(/\s+/).map(Number));
+  const sum = points.reduce((acc, [x, y]) => ({ x: acc.x + x, y: acc.y + y }), { x: 0, y: 0 });
+  return { x: sum.x / points.length, y: sum.y / points.length };
+}
+
+async function fetchAllBridges() {
+  const bridges = [];
+  for (let page = 1; ; page++) {
+    const url = `${API_BASE}?_format=csv&_pageSize=${PAGE_SIZE}&page=${page}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`API request failed: ${response.status} ${url}`);
+    const rows = parseCsv(await response.text());
+    if (rows.length === 0) break;
+    bridges.push(...rows);
+    if (rows.length < PAGE_SIZE) break;
+  }
+  return bridges;
+}
+
+const bridges = await fetchAllBridges();
+if (bridges.length === 0) throw new Error("Geen bruggen ontvangen van de API.");
+
+const located = [];
+for (const bridge of bridges) {
+  const centroid = polygonCentroid(bridge.geometrie || "");
+  if (!centroid || !Number.isFinite(centroid.x) || !Number.isFinite(centroid.y)) continue;
+  const { lat, lng } = rdToWgs84(centroid.x, centroid.y);
+  located.push({ bridge, lat, lng });
+}
+
+const lats = located.map((item) => item.lat);
+const lngs = located.map((item) => item.lng);
+const minLat = Math.min(...lats);
+const maxLat = Math.max(...lats);
+const minLng = Math.min(...lngs);
+const maxLng = Math.max(...lngs);
+const round = (value, digits = 6) => Number(value.toFixed(digits));
+
+const assets = located
+  .map(({ bridge, lat, lng }) => ({
+    id: bridge.objectnummer || `BRU-${bridge.id}`,
+    name: bridge.objectnaam || bridge.objectnummer || `Brug ${bridge.id}`,
+    type: "Brug",
+    neighborhood: bridge.beheergebied || "Onbekend",
+    inspection: "Niet geregistreerd",
+    condition: null,
+    status: "unknown",
+    x: Math.round(((lng - minLng) / (maxLng - minLng || 1)) * 100),
+    y: Math.round((1 - (lat - minLat) / (maxLat - minLat || 1)) * 100),
+    lat: round(lat),
+    lng: round(lng),
+    note: `${bridge.type || "Brug"}${bridge.materiaal ? ` · materiaal: ${bridge.materiaal}` : ""}`
+  }))
+  .sort((a, b) => a.id.localeCompare(b.id, "nl", { numeric: true }));
+
+const output = `// Generated from the City of Amsterdam Datapunt API (dataset "civiele constructies", table "brug")\n// Source: https://api.data.amsterdam.nl/v1/civieleconstructies/brug (WGS84 centroids of RD geometries)\n// Regenerate with: npm run import:assets\nwindow.ASSETS = ${JSON.stringify(assets, null, 2)};\n`;
+await writeFile(new URL("../assets.js", import.meta.url), output);
+console.log(`assets.js geschreven met ${assets.length} bruggen (${located.length} met geometrie).`);
