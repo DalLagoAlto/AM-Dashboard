@@ -3,6 +3,8 @@ const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", 
 let viewer;
 let ifcLoader;
 let xktLoader;
+let ifcAPI;
+let webIFC;
 let currentModel;
 let loadSequence = 0;
 const fileBuffers = new Map();
@@ -66,6 +68,28 @@ function initializeAssetPage() {
     placeholder.hidden = true;
   }
 
+  async function renderIfcMaterials(fileData) {
+    const panel = document.querySelector("#materials-panel");
+    const tableContainer = document.querySelector("#materials-table");
+    const count = document.querySelector("#materials-count");
+    try {
+      const materials = await import("./materials.js");
+      const modelID = ifcAPI.OpenModel(new Uint8Array(fileData));
+      const result = materials.extractIfcMaterials(ifcAPI, modelID, webIFC);
+      ifcAPI.CloseModel(modelID);
+      if (!result.rows.length) {
+        panel.hidden = true;
+        return;
+      }
+      count.textContent = `${result.rows.length} regels`;
+      materials.renderMaterialsTable(tableContainer, result);
+      panel.hidden = false;
+    } catch (error) {
+      console.error("Materialen uit IFC lezen mislukt:", error);
+      panel.hidden = true;
+    }
+  }
+
   input.addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -108,6 +132,7 @@ function initializeAssetPage() {
         ]);
         const wasmUrl = wasmModule.default;
         viewer = new Viewer({ canvasId: "ifc-canvas" });
+        webIFC = WebIFC;
         const dataSource = {
           getIFC(src, ok, error) {
             const buffer = fileBuffers.get(src);
@@ -121,7 +146,7 @@ function initializeAssetPage() {
           }
         };
         xktLoader = new XKTLoaderPlugin(viewer, { dataSource });
-        const ifcAPI = new WebIFC.IfcAPI();
+        ifcAPI = new webIFC.IfcAPI();
         ifcAPI.SetWasmPath(wasmUrl.slice(0, wasmUrl.lastIndexOf("/") + 1));
         showStatus("IFC-parser initialiseren...");
         await ifcAPI.Init();
@@ -140,6 +165,7 @@ function initializeAssetPage() {
         ...(isXkt ? {} : { excludeTypes: ["IfcSpace"] })
       });
       model.on("loaded", () => {
+        const data = fileBuffers.get(objectUrl);
         fileBuffers.delete(objectUrl);
         URL.revokeObjectURL(objectUrl);
         if (sequence !== loadSequence) return;
@@ -148,6 +174,9 @@ function initializeAssetPage() {
         modelInfo.textContent = `${file.name} · ${model.numObjects.toLocaleString("nl-NL")} objecten`;
         fitButton.disabled = false;
         hideStatus();
+        if (!isXkt && ifcAPI && webIFC && data) {
+          void renderIfcMaterials(data);
+        }
       });
       model.on("error", (message) => {
         fileBuffers.delete(objectUrl);

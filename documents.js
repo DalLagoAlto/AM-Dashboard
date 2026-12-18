@@ -145,7 +145,7 @@ if (!section || !asset) {
     document.querySelector("#document-list-subtitle").textContent = "Excel-bestanden (.xlsx) bij deze asset";
     document.querySelector("#pdf-preview-title").textContent = "Excel-bestand";
     document.querySelector("#pdf-empty strong").textContent = "Selecteer een Excel-bestand";
-    document.querySelector("#pdf-empty small").textContent = "Excel-bestanden worden niet direct in deze pagina weergegeven.";
+    document.querySelector("#pdf-empty small").textContent = "Excel-bestanden worden in het voorbeeld als tabel weergegeven.";
   }
   if (sectionKey === "afgegevenvergunningen") {
     input.accept = "application/pdf,.pdf,image/*";
@@ -153,28 +153,85 @@ if (!section || !asset) {
     document.querySelector("#document-list-subtitle").textContent = "PDF-vergunningen en foto's bij deze asset";
   }
 
+  let previewSequence = 0;
+
+  async function renderPdfPages(entry, sequence) {
+    const [{ getDocument, GlobalWorkerOptions }, workerModule] = await Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.min.mjs?url")
+    ]);
+    GlobalWorkerOptions.workerSrc = workerModule.default;
+    const response = await fetch(entry.url);
+    if (!response.ok) throw new Error(`PDF ophalen mislukt (${response.status}).`);
+    const data = new Uint8Array(await response.arrayBuffer());
+    const pdf = await getDocument({ data }).promise;
+    if (sequence !== previewSequence) return;
+    const maxPages = Math.min(pdf.numPages, 25);
+    for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
+      if (sequence !== previewSequence) return;
+      const page = await pdf.getPage(pageNumber);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = Math.min((preview.clientWidth || 600) / baseViewport.width, 2) * (window.devicePixelRatio || 1);
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      preview.append(canvas);
+      await page.render({ canvasContext: canvas.getContext("2d"), canvas, viewport }).promise;
+      page.cleanup();
+    }
+  }
+
+  async function renderSpreadsheet(entry, sequence) {
+    const materials = await import("./materials.js");
+    const response = await fetch(entry.url);
+    if (!response.ok) throw new Error(`Excel-bestand ophalen mislukt (${response.status}).`);
+    const data = await response.arrayBuffer();
+    if (sequence !== previewSequence) return;
+    materials.renderMaterialsTable(preview, materials.mapXlsxToColumns(data));
+  }
+
   function showDocument(entry) {
     const extension = entry.name.split(".").at(-1).toLowerCase();
     const isPdf = extension === "pdf";
     const isImage = ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(extension);
     const isSpreadsheet = entry.name.toLowerCase().endsWith(".xlsx");
+    const sequence = ++previewSequence;
     previewTitle.textContent = entry.name;
     openLink.href = entry.url;
-    if (!isPdf && !isImage) {
-      preview.hidden = true;
-      emptyPreview.hidden = false;
-      emptyPreview.querySelector("strong").textContent = isSpreadsheet ? "Excel-bestand geselecteerd" : "Bestand geselecteerd";
-      emptyPreview.querySelector("small").textContent = "Download het bestand om het op je tablet te openen.";
-      openLink.download = entry.name;
-      openLink.target = "_self";
-      openLink.textContent = `Download ${isSpreadsheet ? "Excel-bestand" : "bestand"} ↓`;
-    } else {
-      preview.src = entry.url;
+    if (isSpreadsheet || isPdf || isImage) {
+      preview.replaceChildren();
       preview.hidden = false;
       emptyPreview.hidden = true;
       openLink.removeAttribute("download");
       openLink.target = "_blank";
-      openLink.textContent = isImage ? "Open afbeelding ↗" : "Open in nieuw tabblad ↗";
+      openLink.textContent = isSpreadsheet ? "Open in nieuw tabblad ↗" : isImage ? "Open afbeelding ↗" : "Open in nieuw tabblad ↗";
+      const loading = document.createElement("small");
+      loading.textContent = isSpreadsheet ? "Excel-bestand lezen..." : isImage ? "" : "PDF renderen...";
+      if (isImage) {
+        const image = document.createElement("img");
+        image.src = entry.url;
+        image.alt = entry.name;
+        preview.append(image);
+      } else {
+        preview.append(loading);
+        const render = isSpreadsheet ? renderSpreadsheet : renderPdfPages;
+        render(entry, sequence).catch((error) => {
+          if (sequence !== previewSequence) return;
+          preview.replaceChildren();
+          const message = document.createElement("small");
+          message.textContent = error instanceof Error ? `Kon niet worden weergegeven: ${error.message}` : "Kon niet worden weergegeven.";
+          preview.append(message);
+        });
+      }
+    } else {
+      preview.hidden = true;
+      emptyPreview.hidden = false;
+      emptyPreview.querySelector("strong").textContent = "Bestand geselecteerd";
+      emptyPreview.querySelector("small").textContent = "Download het bestand om het op je tablet te openen.";
+      openLink.download = entry.name;
+      openLink.target = "_self";
+      openLink.textContent = "Download bestand ↓";
     }
     openLink.hidden = false;
   }
