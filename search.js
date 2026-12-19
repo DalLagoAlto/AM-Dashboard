@@ -59,20 +59,25 @@ async function extractPdfText(url) {
 
 async function loadDocuments() {
   status.textContent = "Rapporten laden uit de tabletmap...";
+  const perSection = [];
   for (const section of SEARCH_SECTIONS) {
     try {
       const response = await fetch(`/api/local-documents?section=${section}`, { cache: "no-store" });
-      if (!response.ok) continue;
+      if (!response.ok) {
+        perSection.push(`${section}: HTTP ${response.status}`);
+        continue;
+      }
       const result = await response.json();
-      for (const file of result.files) {
+      if (result.files?.length) perSection.push(`${section}: ${result.files.length}`);
+      for (const file of result.files || []) {
         documents.push({ ...file, section });
       }
-    } catch { /* sectie niet beschikbaar */ }
+    } catch { perSection.push(`${section}: fout`); }
   }
   docCount.textContent = String(documents.length);
   status.textContent = documents.length
-    ? `${documents.length} documenten gevonden. Typ een vraag of trefwoord.`
-    : "Geen rapporten gevonden in de tabletmap (Inspectierapporten / Meldingen).";
+    ? `${documents.length} documenten geladen (${perSection.join(", ")}).`
+    : `Geen documenten gevonden. Per sectie: ${perSection.join(", ") || "leeg"}.`;
 }
 
 async function getDocumentText(doc) {
