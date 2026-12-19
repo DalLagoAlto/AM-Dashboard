@@ -138,7 +138,8 @@ async function getDocumentText(doc) {
       return text;
     }
     return null;
-  } catch {
+  } catch (error) {
+    (window.__searchErrors = window.__searchErrors || []).push(`${doc.name}: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   }
 }
@@ -267,7 +268,8 @@ form.addEventListener("submit", async (event) => {
   await Promise.all(documents.map(async (doc) => { await getDocumentText(doc); }));
   const withText = documents.filter((doc) => (textCache.get(doc.url) || "").trim().length > 0).length;
   renderLocalResults(localSearch(query), query);
-  status.textContent += ` (${withText}/${documents.length} documenten met tekst)`;
+  const errors = window.__searchErrors || [];
+  status.textContent += ` (${withText}/${documents.length} documenten met tekst${errors.length ? `; eerste fout: ${errors[0]}` : ""})`;
 });
 
 async function preloadTexts() {
