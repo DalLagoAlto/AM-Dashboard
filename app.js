@@ -60,14 +60,27 @@ function renderTable(items) {
   document.querySelector("#table-summary").textContent = `Toont ${items.length} van ${assets.length} objecten`;
 }
 
+// Vaste geografische bounds van Amsterdam (WGS84) voor de schematische kaart,
+// plus een calibratie-offset omdat de SVG-tekening niet lineair is.
+const MAP_BOUNDS = { minLng: 4.68, maxLng: 5.08, minLat: 52.26, maxLat: 52.46 };
+const MAP_OFFSET = { x: -6, y: 8 };
+
+function mapPosition(asset) {
+  const clamp = (value) => Math.min(100, Math.max(0, value));
+  const x = clamp(((asset.lng - MAP_BOUNDS.minLng) / (MAP_BOUNDS.maxLng - MAP_BOUNDS.minLng)) * 100 + MAP_OFFSET.x);
+  const y = clamp((1 - (asset.lat - MAP_BOUNDS.minLat) / (MAP_BOUNDS.maxLat - MAP_BOUNDS.minLat)) * 100 + MAP_OFFSET.y);
+  return { x, y };
+}
+
 function renderMarkers(items) {
   markers.replaceChildren();
   items.forEach((asset) => {
     const marker = document.createElement("button");
     marker.type = "button";
     marker.className = `map-marker ${asset.status}`;
-    marker.style.left = `${asset.x}%`;
-    marker.style.top = `${asset.y}%`;
+    const { x, y } = mapPosition(asset);
+    marker.style.left = `${x}%`;
+    marker.style.top = `${y}%`;
     marker.dataset.assetId = asset.id;
     marker.setAttribute("aria-label", `${asset.name}: ${statusNames[asset.status]}`);
     marker.title = `${asset.name} · ${statusNames[asset.status]}`;
