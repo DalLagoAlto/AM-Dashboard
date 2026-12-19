@@ -17,9 +17,13 @@ function tokenize(text) {
   return String(text).toLowerCase().split(/[^a-zà-ÿ0-9]+/i).filter((token) => token.length > 2 && !STOPWORDS.has(token));
 }
 
-function findAsset(fileName) {
-  const normalized = fileName.toLowerCase();
-  return assets.find((asset) => normalized.includes(asset.id.toLowerCase()) || normalized.includes(asset.name.toLowerCase())) || null;
+function findAsset(fileName, text) {
+  const haystacks = [fileName.toLowerCase(), String(text || "").slice(0, 4000).toLowerCase()];
+  for (const haystack of haystacks) {
+    const match = assets.find((asset) => haystack.includes(asset.id.toLowerCase()) || haystack.includes(asset.name.toLowerCase()));
+    if (match) return match;
+  }
+  return null;
 }
 
 async function extractPdfText(url) {
@@ -121,7 +125,7 @@ function renderLocalResults(matches, query) {
   }
   status.textContent = `${matches.length} rapport${matches.length === 1 ? "" : "en"} met treffers voor "${query}":`;
   for (const match of matches) {
-    const asset = findAsset(match.doc.name);
+    const asset = findAsset(match.doc.name, textCache.get(match.doc.url) || match.doc.asset || "");
     const item = document.createElement("div");
     item.className = "search-result";
     const assetLabel = asset
