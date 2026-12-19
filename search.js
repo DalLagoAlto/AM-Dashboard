@@ -244,10 +244,13 @@ form.addEventListener("submit", async (event) => {
       renderAiResult(await aiSearch(query), query);
     } catch (error) {
       status.textContent = `${error instanceof Error ? error.message : "AI-zoekopdracht mislukt."} Lokale zoekopdracht als fallback:`;
+      await Promise.all(documents.map(async (doc) => { await getDocumentText(doc); }));
       renderLocalResults(localSearch(query), query);
     }
     return;
   }
+  status.textContent = "Documenten doorzoeken...";
+  await Promise.all(documents.map(async (doc) => { await getDocumentText(doc); }));
   renderLocalResults(localSearch(query), query);
 });
 
