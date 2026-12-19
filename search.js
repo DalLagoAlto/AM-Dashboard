@@ -53,9 +53,11 @@ async function extractPdfText(url) {
     page.cleanup();
   }
   let text = parts.join("\n").slice(0, MAX_TEXT_LENGTH * 4);
-  if (text.replace(/\s/g, "").length < 50) {
-    // Waarschijnlijk gescande PDF zonder tekstlaag: OCR als fallback (langzaam, max 5 pagina's)
-    text = `${text}\n${await ocrPdf(pdf, Math.min(pdf.numPages, 5))}`.slice(0, MAX_TEXT_LENGTH * 4);
+  const alnum = (text.match(/[a-z0-9]/gi) || []).length;
+  if (alnum < 200) {
+    // Waarschijnlijk gescande PDF zonder (goede) tekstlaag: OCR als fallback (langzaam, max 5 pagina's)
+    const ocrText = await ocrPdf(pdf, Math.min(pdf.numPages, 5));
+    text = `${text}\n${ocrText}`.slice(0, MAX_TEXT_LENGTH * 4);
   }
   textCache.set(url, text);
   return text;
@@ -92,7 +94,7 @@ async function ocrPdf(pdf, maxPages) {
     await worker.terminate();
     return parts.join("\n");
   } catch (error) {
-    console.warn("OCR mislukt:", error);
+    (window.__searchErrors = window.__searchErrors || []).push(`OCR: ${error instanceof Error ? error.message : String(error)}`);
     return "";
   }
 }
