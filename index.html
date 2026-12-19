@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="styles.css">
     <script type="module" src="assets.js"></script>
     <script type="module" src="app.js"></script>
+    <script type="module" src="search.js"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -145,6 +146,20 @@
             </div>
             <div id="attention-list" class="attention-list"></div>
             <a class="panel-link" href="#register">Naar objectenregister <span aria-hidden="true">→</span></a>
+          </article>
+
+          <article class="panel search-panel" id="rapporten-zoeken">
+            <div class="panel-heading">
+              <div><h2>Zoeken in rapporten</h2><p>Inspectierapporten en meldingen van álle bruggen doorzoeken</p></div>
+              <span class="count-pill" id="search-doc-count">0</span>
+            </div>
+            <form id="search-form" class="search-form">
+              <input id="search-input" type="search" placeholder="Bijv. scheurvorming in metselwerk…" autocomplete="off">
+              <button class="primary-button" type="submit">Zoek</button>
+            </form>
+            <label class="search-ai-toggle"><input type="checkbox" id="search-ai"> AI-antwoord via Mistral API</label>
+            <div id="search-status" class="search-status"></div>
+            <div id="search-results" class="search-results"></div>
           </article>
         </section>
 
