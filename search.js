@@ -1,4 +1,12 @@
-const SEARCH_SECTIONS = ["inspectierapporten", "meldingen"];
+const SEARCH_SECTIONS = [
+  "inspectierapporten",
+  "meldingen",
+  "bestekken",
+  "garantiebepalingen",
+  "hoeveelhedenstaten",
+  "materiaalonderzoek",
+  "afgegevenvergunningen"
+];
 const STOPWORDS = new Set(["de", "het", "een", "en", "van", "in", "op", "bij", "met", "zijn", "is", "aan", "te", "dat", "die", "dit", "voor", "niet", "wel", "er", "om", "als", "ook", "naar", "uit", "per", "door", "over"]);
 const MAX_TEXT_LENGTH = 4000;
 
@@ -68,9 +76,23 @@ async function loadDocuments() {
 }
 
 async function getDocumentText(doc) {
-  if (!doc.name.toLowerCase().endsWith(".pdf")) return null;
+  const lower = doc.name.toLowerCase();
   try {
-    return await extractPdfText(doc.url);
+    if (lower.endsWith(".pdf")) return await extractPdfText(doc.url);
+    if (lower.endsWith(".xlsx")) {
+      const XLSX = await import("xlsx");
+      const response = await fetch(doc.url);
+      if (!response.ok) return null;
+      const workbook = XLSX.read(await response.arrayBuffer(), { type: "array" });
+      const parts = [];
+      for (const sheetName of workbook.SheetNames) {
+        parts.push(XLSX.utils.sheet_to_csv(workbook.Sheets[sheetName]));
+      }
+      const text = parts.join("\n").slice(0, MAX_TEXT_LENGTH * 4);
+      textCache.set(doc.url, text);
+      return text;
+    }
+    return null;
   } catch {
     return null;
   }
