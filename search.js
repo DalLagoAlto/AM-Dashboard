@@ -63,8 +63,20 @@ async function extractPdfText(url) {
 
 async function ocrPdf(pdf, maxPages) {
   try {
-    const { createWorker } = await import("tesseract.js");
-    const worker = await createWorker(["nld", "eng"]);
+    const [{ createWorker }, workerPath, corePath] = await Promise.all([
+      import("tesseract.js"),
+      import("tesseract.js/dist/worker.min.js?url"),
+      import("tesseract.js-core/tesseract-core-lstm.wasm?url")
+    ]);
+    // Alle OCR-assets worden lokaal geserveerd (public/tessdata + gebundelde worker/core),
+    // zodat het ook offline op de tablet werkt.
+    const worker = await createWorker(["nld", "eng"], {
+      workerPath: workerPath.default,
+      corePath: corePath.default,
+      langPath: `${window.location.origin}/tessdata/`,
+      gzip: true,
+      cacheMethod: "none"
+    });
     const parts = [];
     for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
       const page = await pdf.getPage(pageNumber);

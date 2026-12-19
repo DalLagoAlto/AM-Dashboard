@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/nld": "^1.0.0",
     "@xeokit/xeokit-sdk": "^2.6.115",
     "leaflet": "^1.9.4",
     "pdfjs-dist": "^6.5.438",
