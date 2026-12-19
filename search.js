@@ -136,23 +136,22 @@ function localSearch(query) {
   if (!terms.length) return [];
   const matches = [];
   for (const doc of documents) {
-    const text = textCache.get(doc.url);
-    if (!text) continue;
-    const lower = text.toLowerCase();
+    const text = textCache.get(doc.url) || "";
+    const haystack = `${doc.name}\n${text}`.toLowerCase();
     let score = 0;
     let firstIndex = -1;
     for (const term of terms) {
       const regex = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\w*`, "gi");
-      const found = lower.match(regex);
+      const found = haystack.match(regex);
       if (found) {
         score += found.length;
-        const index = lower.search(regex);
+        const index = haystack.search(regex);
         if (firstIndex === -1 || index < firstIndex) firstIndex = index;
       }
     }
     if (score > 0) {
       const start = Math.max(0, firstIndex - 120);
-      const snippet = text.slice(start, start + 320).replace(/\s+/g, " ").trim();
+      const snippet = (doc.name + " — " + text).slice(start, start + 320).replace(/\s+/g, " ").trim();
       matches.push({ doc, score, snippet, terms });
     }
   }
@@ -225,10 +224,15 @@ function renderAiResult(result, query) {
   }
 }
 
+const loadPromise = loadDocuments().catch(() => {
+  status.textContent = "Rapporten konden niet worden geladen.";
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const query = input.value.trim();
   if (!query) return;
+  await loadPromise;
   if (aiToggle.checked) {
     status.textContent = "AI analyseert de rapporten...";
     results.replaceChildren();
@@ -246,7 +250,3 @@ form.addEventListener("submit", async (event) => {
 async function preloadTexts() {
   await Promise.all(documents.map(async (doc) => { await getDocumentText(doc); }));
 }
-
-loadDocuments().then(preloadTexts).catch(() => {
-  status.textContent = "Rapporten konden niet worden geladen.";
-});
