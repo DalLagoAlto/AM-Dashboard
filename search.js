@@ -174,24 +174,23 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const query = input.value.trim();
   if (!query) return;
-  if (aiToggle.checked) {
-    status.textContent = "AI analyseert de rapporten...";
-    results.replaceChildren();
-    try {
-      renderAiResult(await aiSearch(query), query);
-    } catch (error) {
-      status.textContent = `${error instanceof Error ? error.message : "AI-zoekopdracht mislukt."} Lokale zoekopdracht als fallback:`;
-      renderLocalResults(localSearch(query), query);
-    }
+  if (!aiToggle.checked) {
+    status.textContent = "Rapporten doorzoeken...";
+    await Promise.all(documents.map(async (doc) => { await getDocumentText(doc); }));
+    renderLocalResults(localSearch(query), query);
     return;
   }
-  renderLocalResults(localSearch(query), query);
+  status.textContent = "AI analyseert de rapporten...";
+  results.replaceChildren();
+  try {
+    renderAiResult(await aiSearch(query), query);
+  } catch (error) {
+    status.textContent = `${error instanceof Error ? error.message : "AI-zoekopdracht mislukt."} Lokale zoekopdracht als fallback:`;
+    await Promise.all(documents.map(async (doc) => { await getDocumentText(doc); }));
+    renderLocalResults(localSearch(query), query);
+  }
 });
 
-async function preloadTexts() {
-  await Promise.all(documents.map(async (doc) => { await getDocumentText(doc); }));
-}
-
-loadDocuments().then(preloadTexts).catch(() => {
+loadDocuments().catch(() => {
   status.textContent = "Rapporten konden niet worden geladen.";
 });
