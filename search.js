@@ -186,8 +186,8 @@ function renderLocalResults(matches, query) {
       ? `<a href="asset.html?id=${encodeURIComponent(asset.id)}">${escapeHtml(asset.name)}</a>`
       : "Onbekende asset";
     item.innerHTML = `
-      <div class="search-result-head"><strong>${assetLabel}</strong><span>${escapeHtml(match.doc.section === "meldingen" ? "Melding" : "Inspectierapport")}</span></div>
-      <a class="search-result-file" href="documents.html?section=${match.doc.section}&id=${asset ? encodeURIComponent(asset.id) : ""}">${escapeHtml(match.doc.name)}</a>
+      <div class="search-result-head"><strong>${assetLabel}</strong><span>${escapeHtml(match.doc.section === "meldingen" ? "Melding" : match.doc.section)}</span></div>
+      <a class="search-result-file" href="${escapeHtml(match.doc.url)}">${escapeHtml(match.doc.name)} ↗</a>
       <p>${highlight(match.snippet, match.terms)}…</p>`;
     results.append(item);
   }
@@ -219,7 +219,11 @@ function renderAiResult(result, query) {
   if (result.sources?.length) {
     const sources = document.createElement("div");
     sources.className = "search-result";
-    sources.innerHTML = `<div class="search-result-head"><strong>Bronnen</strong></div><p>${result.sources.map(escapeHtml).join(", ")}</p>`;
+    const links = result.sources.map((name) => {
+      const doc = documents.find((d) => d.name === name);
+      return doc ? `<a href="${escapeHtml(doc.url)}">${escapeHtml(name)} ↗</a>` : escapeHtml(name);
+    });
+    sources.innerHTML = `<div class="search-result-head"><strong>Bronnen</strong></div><p>${links.join(" · ")}</p>`;
     results.append(sources);
   }
 }
