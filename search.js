@@ -214,14 +214,16 @@ function renderAiResult(result, query) {
   status.textContent = `AI-antwoord op "${query}":`;
   const answer = document.createElement("div");
   answer.className = "search-result search-ai-answer";
-  answer.innerHTML = `<p>${escapeHtml(result.answer).replace(/\n/g, "<br>")}</p>`;
+  const answerText = typeof result.answer === "string" ? result.answer : JSON.stringify(result.answer);
+  answer.innerHTML = `<p>${escapeHtml(answerText).replace(/\n/g, "<br>")}</p>`;
   results.append(answer);
   if (result.sources?.length) {
     const sources = document.createElement("div");
     sources.className = "search-result";
     const links = result.sources.map((name) => {
       const doc = documents.find((d) => d.name === name);
-      return doc ? `<a href="${escapeHtml(doc.url)}">${escapeHtml(name)} ↗</a>` : escapeHtml(name);
+      const label = doc ? `${name} (${doc.section})` : name;
+      return doc ? `<a href="${escapeHtml(doc.url)}">${escapeHtml(label)} ↗</a>` : escapeHtml(label);
     });
     sources.innerHTML = `<div class="search-result-head"><strong>Bronnen</strong></div><p>${links.join(" · ")}</p>`;
     results.append(sources);
