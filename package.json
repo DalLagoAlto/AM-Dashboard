@@ -12,7 +12,9 @@
     "@xeokit/xeokit-sdk": "^2.6.115",
     "leaflet": "^1.9.4",
     "pdfjs-dist": "^6.5.438",
-    "web-ifc": "^0.0.81"
+    "proj4": "^2.23.0",
+    "web-ifc": "^0.0.81",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "vite": "^7.3.1"

@@ -229,7 +229,18 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 .pdf-preview-heading { height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #edf0f1; color: #52636d; font-size: 10px; }
 .pdf-preview-heading a { color: #327b98; text-decoration: none; font-size: 9px; font-weight: 600; }.pdf-preview-heading a[hidden] { display: none; }
 .pdf-preview { position: relative; height: 486px; background: #f0f3f4; }
-.pdf-preview iframe { width: 100%; height: 100%; border: 0; }.pdf-preview iframe[hidden] { display: none; }
+.pdf-preview-content { position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; }
+.pdf-preview-content[hidden] { display: none; }
+.pdf-preview-content img { max-width: 100%; height: auto; }
+.pdf-preview-content canvas { max-width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px #243a4826; }
+.materials-table-wrap { overflow: auto; max-height: 420px; border: 1px solid #e8edef; border-radius: 8px; }
+.materials-table { border-collapse: collapse; width: 100%; font-size: 10px; }
+.materials-table th, .materials-table td { border-bottom: 1px solid #edf0f1; padding: 6px 10px; text-align: left; white-space: nowrap; }
+.materials-table th { position: sticky; top: 0; background: #f0f3f4; color: #52636d; }
+.materials-table tbody tr:nth-child(even) { background: #f8fafb; }
+.materials-empty { color: #87949b; padding: 16px; }
+.materials-count { color: #52636d; font-size: 10px; }
+.materials-panel { margin-top: 16px; }
 .pdf-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #87949b; text-align: center; }
 .pdf-empty[hidden] { display: none; }.pdf-empty > span { color: #9aadb4; font-size: 36px; }.pdf-empty strong { color: #526670; font-size: 11px; }.pdf-empty small { font-size: 9px; }
 .sensor-alert-panel, .sensor-status-panel { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid #e8edef; border-radius: 8px; background: #fff; box-shadow: 0 2px 6px #243a4805; }
