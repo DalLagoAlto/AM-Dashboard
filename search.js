@@ -265,7 +265,9 @@ form.addEventListener("submit", async (event) => {
   }
   status.textContent = "Documenten doorzoeken...";
   await Promise.all(documents.map(async (doc) => { await getDocumentText(doc); }));
+  const withText = documents.filter((doc) => (textCache.get(doc.url) || "").trim().length > 0).length;
   renderLocalResults(localSearch(query), query);
+  status.textContent += ` (${withText}/${documents.length} documenten met tekst)`;
 });
 
 async function preloadTexts() {
