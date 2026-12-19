@@ -186,11 +186,76 @@ async function handleLocalDocuments(request, response, next) {
   }
 }
 
-function localDocumentsApi() {
+async function handleAiSearch(request, response) {
+  if (request.method !== "POST") {
+    jsonResponse(response, 405, { error: "Gebruik POST voor /api/ai-search." });
+    return;
+  }
+  const apiKey = process.env.MISTRAL_API_KEY;
+  if (!apiKey) {
+    jsonResponse(response, 501, { error: "Geen MISTRAL_API_KEY ingesteld op de server. Zet de omgevingsvariabele en start opnieuw." });
+    return;
+  }
+  let body;
+  try {
+    const raw = await new Promise((resolve, reject) => {
+      let data = "";
+      request.on("data", (chunk) => { data += chunk; });
+      request.on("end", () => resolve(data));
+      request.on("error", reject);
+    });
+    body = JSON.parse(raw || "{}");
+  } catch {
+    jsonResponse(response, 400, { error: "Ongeldige JSON-body." });
+    return;
+  }
+  const query = typeof body.query === "string" ? body.query.trim() : "";
+  const documents = Array.isArray(body.documents) ? body.documents : [];
+  if (!query || !documents.length) {
+    jsonResponse(response, 400, { error: "Vul query en documents in." });
+    return;
+  }
+  const context = documents
+    .slice(0, 25)
+    .map((doc, index) => `--- Rapport ${index + 1}: ${String(doc.name || "onbekend")} (${String(doc.section || "")}) ---\n${String(doc.text || "").slice(0, 4000)}`)
+    .join("\n\n");
+  const completion = await fetch("https://api.mistral.ai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: process.env.MISTRAL_MODEL || "mistral-large-latest",
+      messages: [
+        {
+          role: "system",
+          content: "Je bent een assistent voor een assetmanagementdashboard van gemeente Amsterdam. Beantwoord de vraag van de inspecteur op basis van ALLEEN de aangeleverde inspectierapporten en meldingen. Noem per bevinding bij welk rapport (bestandsnaam) en welke brug/asset het hoort. Als iets niet in de rapporten staat, zeg dat eerlijk. Antwoord in het Nederlands, beknopt en gestructureerd."
+        },
+        { role: "user", content: `Vraag: ${query}\n\nRapporten:\n${context}` }
+      ],
+      temperature: 0.2
+    })
+  });
+  if (!completion.ok) {
+    jsonResponse(response, 502, { error: `Mistral API gaf ${completion.status} terug.` });
+    return;
+  }
+  const result = await completion.json();
+  const answer = result?.choices?.[0]?.message?.content || "Geen antwoord ontvangen.";
+  const sources = documents.map((doc) => doc.name).filter(Boolean);
+  jsonResponse(response, 200, { answer, sources });
+}
+
+function apiPlugin() {
   return {
-    name: "local-documents-api",
+    name: "local-api",
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
+        if (request.url?.startsWith("/api/ai-search")) {
+          void handleAiSearch(request, response);
+          return;
+        }
         if (request.url?.startsWith("/api/local-documents")) {
           void handleLocalDocuments(request, response, next);
           return;
@@ -203,7 +268,7 @@ function localDocumentsApi() {
 
 export default defineConfig({
   base: "./",
-  plugins: [localDocumentsApi()],
+  plugins: [apiPlugin()],
   server: { host: "127.0.0.1" },
   preview: { host: "127.0.0.1" },
   build: {
