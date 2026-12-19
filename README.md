@@ -23,7 +23,7 @@ In Termux on Android, run `termux-setup-storage` once and grant storage permissi
 - `documents.html?section=bestekken&id=BR-001` — asset-linked PDF pages for bestekken, guarantees, notifications, quantity statements, material research and inspection reports.
 - `documents.html?section=afgegevenvergunningen&id=BR-001` — historical permits as PDFs and images.
 - `sensors.html?id=BR-001` — eight sensor placeholders and the locally stored, approved deck-expansion alarm threshold.
-- `vergunningen-check.html` — STRUCK platform link (set `VITE_STRUCK_PLATFORM_URL` in an untracked `.env.local`; only HTTPS links are accepted).
+- `vergunningen-check.html` — STRUCK platform link (set `VITE_STRUCK_PLATFORM_URL` in an untracked `.env.local`, zie `.env.example`; only HTTPS links are accepted).
 
 The map uses Leaflet and OpenStreetMap tiles. The IFC viewer uses [xeokit-sdk](https://github.com/xeokit/xeokit-sdk) with its WebIFC loader (`web-ifc.wasm`), rendered with WebGL, so it works in any browser with WebGL support (no WebGPU required), including Firefox and most Android Chrome builds. xeokit-sdk is open source under AGPL-3.0.
 
