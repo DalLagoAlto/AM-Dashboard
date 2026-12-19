@@ -269,7 +269,7 @@ function apiPlugin() {
 export default defineConfig({
   base: "./",
   plugins: [apiPlugin()],
-  server: { host: "127.0.0.1" },
+  server: { host: "127.0.0.1", headers: { "Cache-Control": "no-store" } },
   preview: { host: "127.0.0.1" },
   build: {
     rollupOptions: {
