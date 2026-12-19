@@ -52,9 +52,37 @@ async function extractPdfText(url) {
     parts.push(content.items.map((item) => item.str).join(" "));
     page.cleanup();
   }
-  const text = parts.join("\n").slice(0, MAX_TEXT_LENGTH * 4);
+  let text = parts.join("\n").slice(0, MAX_TEXT_LENGTH * 4);
+  if (text.replace(/\s/g, "").length < 50) {
+    // Waarschijnlijk gescande PDF zonder tekstlaag: OCR als fallback (langzaam, max 5 pagina's)
+    text = `${text}\n${await ocrPdf(pdf, Math.min(pdf.numPages, 5))}`.slice(0, MAX_TEXT_LENGTH * 4);
+  }
   textCache.set(url, text);
   return text;
+}
+
+async function ocrPdf(pdf, maxPages) {
+  try {
+    const { createWorker } = await import("tesseract.js");
+    const worker = await createWorker(["nld", "eng"]);
+    const parts = [];
+    for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
+      const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      await page.render({ canvasContext: canvas.getContext("2d"), canvas, viewport }).promise;
+      const { data } = await worker.recognize(canvas);
+      parts.push(data.text);
+      page.cleanup();
+    }
+    await worker.terminate();
+    return parts.join("\n");
+  } catch (error) {
+    console.warn("OCR mislukt:", error);
+    return "";
+  }
 }
 
 async function loadDocuments() {
