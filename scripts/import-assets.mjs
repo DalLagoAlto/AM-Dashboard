@@ -66,13 +66,74 @@ async function fetchAllBridges() {
 const bridges = await fetchAllBridges();
 if (bridges.length === 0) throw new Error("Geen bruggen ontvangen van de API.");
 
+// Exacte bruglocaties uit OpenStreetMap: brug-ways met bridge:ref (Amsterdamse
+// brugnummer, matcht met het nummer in objectnummer zoals BRU0242 -> 242) of name.
+// Valt terug op het polygoon-zwaartepunt uit de gemeente-data.
+async function fetchOsmBridgeCenters() {
+  const query = '[out:json][timeout:120];way["bridge"](52.26,4.68,52.46,5.08);out center tags;';
+  const endpoints = [
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter"
+  ];
+  for (const endpoint of endpoints) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+          body: new URLSearchParams({ data: query })
+        });
+        if (!response.ok) throw new Error(`Overpass ${response.status}`);
+        const data = await response.json();
+        const byRef = new Map();
+        const byName = new Map();
+        for (const element of data.elements ?? []) {
+          if (!element.center) continue;
+          const point = { lat: element.center.lat, lng: element.center.lon };
+          const ref = element.tags?.["bridge:ref"];
+          if (ref) byRef.set(String(ref).trim(), point);
+          const name = element.tags?.name;
+          if (name) byName.set(normalizeName(name), point);
+        }
+        return { byRef, byName };
+      } catch (error) {
+        console.warn(`Overpass ${endpoint} poging ${attempt} mislukt: ${error.message}`);
+        await new Promise((resolve) => setTimeout(resolve, 5000 * attempt));
+      }
+    }
+  }
+  console.warn("OSM-bridge data niet beschikbaar; val terug op polygoon-centroids.");
+  return { byRef: new Map(), byName: new Map() };
+}
+
+function normalizeName(name) {
+  return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function bridgeRefFromObjectnummer(objectnummer) {
+  const match = String(objectnummer || "").match(/(\d+)\s*$/);
+  return match ? String(Number(match[1])) : null;
+}
+
+const osm = await fetchOsmBridgeCenters();
+
 const located = [];
+let osmMatched = 0;
 for (const bridge of bridges) {
+  const ref = bridgeRefFromObjectnummer(bridge.objectnummer);
+  const point = (ref && osm.byRef.get(ref)) || osm.byName.get(normalizeName(bridge.objectnaam || ""));
+  if (point) {
+    osmMatched++;
+    located.push({ bridge, lat: point.lat, lng: point.lng });
+    continue;
+  }
   const centroid = polygonCentroid(bridge.geometrie || "");
   if (!centroid || !Number.isFinite(centroid.x) || !Number.isFinite(centroid.y)) continue;
   const { lat, lng } = rdToWgs84(centroid.x, centroid.y);
   located.push({ bridge, lat, lng });
 }
+console.log(`OSM-match: ${osmMatched} van ${bridges.length} bruggen exact; rest via polygoon-centroid.`);
 
 const lats = located.map((item) => item.lat);
 const lngs = located.map((item) => item.lng);
