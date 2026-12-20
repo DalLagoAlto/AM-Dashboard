@@ -2,7 +2,6 @@ const assets = window.ASSETS;
 const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
 let viewer;
 let ifcLoader;
-let xktLoader;
 let ifcAPI;
 let webIFC;
 let currentModel;
