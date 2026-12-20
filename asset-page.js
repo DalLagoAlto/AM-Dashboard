@@ -45,6 +45,12 @@ function initializeAssetPage() {
   document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"]').forEach((link) => {
     link.href = `specifications.html?id=${encodeURIComponent(asset.id)}`;
   });
+  document.querySelectorAll('.sidebar .nav-link[href^="documents.html"]').forEach((link) => {
+    link.search = `?section=${new URLSearchParams(link.search).get("section") || ""}&id=${encodeURIComponent(asset.id)}`;
+  });
+  document.querySelectorAll('.workspace-nav a[href^="documents.html"]').forEach((link) => {
+    link.search = `?section=${new URLSearchParams(link.search).get("section") || ""}&id=${encodeURIComponent(asset.id)}`;
+  });
   document.querySelectorAll('a[href^="sensors.html"]').forEach((link) => {
     link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
   });

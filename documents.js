@@ -33,7 +33,8 @@ const params = new URLSearchParams(location.search);
 const sectionKey = params.get("section");
 const section = sections[sectionKey];
 const assetId = params.get("id") || window.ASSETS[0].id;
-const asset = window.ASSETS.find((item) => item.id === assetId);
+const asset = window.ASSETS.find((item) => item.id === assetId)
+  || window.ASSETS.find((item) => item.id.replace(/\D/g, "") === assetId.replace(/\D/g, ""));
 let uploadedFiles = [];
 let tabletFiles = [];
 const spreadsheetOnly = sectionKey === "hoeveelhedenstaten";
@@ -238,12 +239,18 @@ if (!section || !asset) {
 
   function fileMatchesAsset(name) {
     const lower = name.toLowerCase();
-    return lower.includes(asset.id.toLowerCase()) || (asset.name && lower.includes(asset.name.toLowerCase()));
+    const idDigits = asset.id.replace(/\D/g, "");
+    return lower.includes(asset.id.toLowerCase())
+      || (idDigits.length >= 3 && lower.includes(idDigits))
+      || (asset.name && lower.includes(asset.name.toLowerCase()));
   }
 
   function renderFiles() {
     list.replaceChildren();
-    const allFiles = [...tabletFiles, ...uploadedFiles].filter((entry) => fileMatchesAsset(entry.name));
+    const all = [...tabletFiles, ...uploadedFiles];
+    const explicitAsset = params.get("id") && asset;
+    const allFiles = explicitAsset ? all.filter((entry) => fileMatchesAsset(entry.name)) : all;
+    if (explicitAsset) document.querySelector("#document-list-subtitle").textContent = `Bestanden voor ${asset.name} (${asset.id}) — ${allFiles.length}`;
     document.querySelector("#document-count").textContent = allFiles.length;
     if (allFiles.length === 0) {
       const empty = document.createElement("div");
