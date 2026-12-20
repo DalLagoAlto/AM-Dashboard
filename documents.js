@@ -236,6 +236,19 @@ if (!section || !asset) {
     openLink.hidden = false;
   }
 
+  function renderIfcMaterials() {
+    const panel = document.querySelector("#ifc-materials-panel");
+    if (sectionKey !== "hoeveelhedenstaten" || !panel) return;
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem("ifc-materials-paspoort") || "null"); } catch { data = null; }
+    if (!data || !data.rows?.length) { panel.hidden = true; return; }
+    document.querySelector("#ifc-materials-meta").textContent = `Geëxtraheerd uit ${data.file} · ${new Date(data.when).toLocaleString("nl-NL")}`;
+    document.querySelector("#ifc-materials-count").textContent = `${data.rows.length} materialen`;
+    const rows = data.rows.map(([mat, n]) => `<tr><td>${mat}</td><td>${n}</td></tr>`).join("");
+    document.querySelector("#ifc-materials-table").innerHTML = `<thead><tr><th>Materiaal</th><th>Aantal elementen</th></tr></thead><tbody>${rows}</tbody>`;
+    panel.hidden = false;
+  }
+
   function renderFiles() {
     list.replaceChildren();
     const allFiles = [...tabletFiles, ...uploadedFiles];
@@ -348,3 +361,5 @@ if (!section || !asset) {
   });
   window.addEventListener("pageshow", loadTabletFiles);
 }
+
+renderIfcMaterials();

@@ -196,7 +196,7 @@ function initializeAssetPage() {
       controls.target.copy(center);
       controls.update();
       setupControls(T, parts);
-      renderMaterials(result.materials || []);
+      renderMaterials(result.materials || [], file.name);
       modelInfo.textContent = `${file.name} · ${objectCount.toLocaleString("nl-NL")} objecten · IfcOpenShell ${IFOPSH_VERSION}`;
       fitButton.disabled = false;
       hideStatus();
@@ -218,20 +218,18 @@ function initializeAssetPage() {
   let measurePoints = [];
   let raycaster = null;
 
-  function renderMaterials(materials) {
-    const panel = document.querySelector("#materials-panel");
-    const table = document.querySelector("#materials-table");
-    const count = document.querySelector("#materials-count");
-    if (!materials.length) { panel.hidden = true; return; }
+  function renderMaterials(materials, fileName) {
+    if (!materials.length) return;
     const summary = new Map();
     for (const row of materials) {
       for (const mat of row.materials) summary.set(mat, (summary.get(mat) || 0) + 1);
     }
-    count.textContent = `${summary.size} materialen · ${materials.length} elementen`;
-    const rows = [...summary.entries()].sort((a, b) => b[1] - a[1])
-      .map(([mat, n]) => `<tr><td>${mat}</td><td>${n}</td></tr>`).join("");
-    table.innerHTML = `<thead><tr><th>Materiaal</th><th>Aantal elementen</th></tr></thead><tbody>${rows}</tbody>`;
-    panel.hidden = false;
+    const rows = [...summary.entries()].sort((a, b) => b[1] - a[1]);
+    localStorage.setItem("ifc-materials-paspoort", JSON.stringify({
+      file: fileName,
+      when: new Date().toISOString(),
+      rows
+    }));
   }
 
   function setupControls(T, parts) {
