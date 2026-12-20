@@ -163,7 +163,7 @@ function initializeAssetPage() {
       const T = await ensureThree(canvas);
       showStatus("IfcOpenShell WASM laden (kan even duren)...");
       if (sequence !== loadSequence) return;
-      const result = await extractModel(fileData.buffer.slice(fileData.byteOffset, fileData.byteOffset + fileData.byteLength), showStatus);
+      const result = await extractModel(fileData, showStatus);
       const parts = result.parts || [];
       if (sequence !== loadSequence) return;
       if (!parts.length) {
