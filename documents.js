@@ -368,6 +368,5 @@ if (!section || !asset) {
     renderFiles();
   });
   window.addEventListener("pageshow", loadTabletFiles);
+  renderIfcMaterials();
 }
-
-renderIfcMaterials();
