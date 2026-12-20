@@ -75,7 +75,10 @@ function initializeAssetPage() {
     "ifcopenshell_parse_schema_ifc2x3",
     "ifcopenshell_parse_schema_ifc4",
     "ifcopenshell_parse_schema_ifc4x3_add2",
-    "ifcopenshell_geometry_kernel_manifold"
+    "ifcopenshell_geometry_kernel_manifold",
+    "ifcopenshell_geometry_mapping_ifc2x3",
+    "ifcopenshell_geometry_mapping_ifc4",
+    "ifcopenshell_geometry_mapping_ifc4x3_add2"
   ].map((name) => `https://ifcopenshell.github.io/wasm-wheels/modular/${IFOPSH_VERSION}/${name}-${IFOPSH_VERSION}-${IFOPSH_TAG}.whl`);
 
   const EXTRACT_PY = `
