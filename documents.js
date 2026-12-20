@@ -250,7 +250,7 @@ if (!section || !asset) {
     const all = [...tabletFiles, ...uploadedFiles];
     const explicitAsset = params.get("id") && asset;
     const allFiles = explicitAsset ? all.filter((entry) => fileMatchesAsset(entry.name)) : all;
-    if (explicitAsset) document.querySelector("#document-list-subtitle").textContent = `Bestanden voor ${asset.name} (${asset.id}) — ${allFiles.length} van ${all.length}`;
+    if (explicitAsset) document.querySelector("#document-list-subtitle").textContent = `Bestanden voor ${asset.name} (${asset.id}) — ${allFiles.length}`;
     document.querySelector("#document-count").textContent = allFiles.length;
     if (allFiles.length === 0) {
       const empty = document.createElement("div");
