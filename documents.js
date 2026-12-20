@@ -243,14 +243,16 @@ if (!section || !asset) {
 
   function renderFiles() {
     list.replaceChildren();
-    const allFiles = [...tabletFiles, ...uploadedFiles].filter((entry) => fileMatchesAsset(entry.name));
+    const all = [...tabletFiles, ...uploadedFiles];
+    const matched = asset ? all.filter((entry) => fileMatchesAsset(entry.name)) : [];
+    const allFiles = matched.length ? matched : all;
     document.querySelector("#document-count").textContent = allFiles.length;
     if (allFiles.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty-documents";
       empty.innerHTML = spreadsheetOnly
-        ? "<span aria-hidden=\"true\">▧</span><strong>Nog geen Excel-bestanden</strong><small>Voeg een .xlsx-bestand toe of koppel de tabletmap.</small>"
-        : "<span aria-hidden=\"true\">▧</span><strong>Nog geen documenten</strong><small>Voeg een bestand toe of koppel de tabletmap.</small>";
+        ? "<span aria-hidden=\"true\">▧</span><strong>Nog geen Excel-bestanden</strong><small>Voeg een .xlsx-bestand toe of koppel de lokale map.</small>"
+        : "<span aria-hidden=\"true\">▧</span><strong>Nog geen documenten</strong><small>Voeg een bestand toe of koppel de lokale map.</small>";
       list.append(empty);
       return;
     }
@@ -321,7 +323,7 @@ if (!section || !asset) {
   async function loadTabletFiles() {
     refreshLocalFiles.disabled = true;
     localFolderStatus.className = "local-folder-status";
-    localFolderStatus.textContent = "Bestanden uit de tabletmap ophalen...";
+    localFolderStatus.textContent = "Bestanden uit de lokale map ophalen...";
     try {
       const response = await fetch(`/api/local-documents?section=${encodeURIComponent(sectionKey)}`, {
         cache: "no-store"
@@ -331,14 +333,14 @@ if (!section || !asset) {
       tabletFiles = result.files.map((file) => ({ ...file, source: "tablet" }));
       localFolderStatus.className = "local-folder-status success";
       localFolderStatus.textContent = tabletFiles.length
-        ? `${tabletFiles.length} bestand${tabletFiles.length === 1 ? "" : "en"} gekoppeld vanuit de tabletmap.`
+        ? `${tabletFiles.length} bestand${tabletFiles.length === 1 ? "" : "en"} gekoppeld vanuit de lokale map.`
         : "Map gevonden, maar nog geen geschikte bestanden in deze categorie.";
     } catch (error) {
       tabletFiles = [];
       localFolderStatus.className = "local-folder-status error";
       localFolderStatus.textContent = error instanceof Error
-        ? `${error.message} Gezocht in /storage/emulated/0/Documents/Brug content.`
-        : "De tabletmap kon niet worden gelezen.";
+        ? `${error.message} Gezocht in de ingestelde AM_DOCUMENTS_DIR map.`
+        : "De lokale map kon niet worden gelezen.";
     } finally {
       refreshLocalFiles.disabled = false;
       renderFiles();
