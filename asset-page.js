@@ -84,17 +84,14 @@ f = ifcopenshell.open("/tmp/model.ifc")
 s = ifcopenshell.geom.settings()
 s.set("weld-vertices", True)
 s.set("use-world-coords", True)
-try:
-    s.set("geometry-library", "manifold")
-except Exception:
-    pass
+k = ifcopenshell.geom.kernel(s, f, geometry_library="manifold")
 out = []
 errors = []
 for p in f.by_type("IfcProduct"):
     if not getattr(p, "Representation", None):
         continue
     try:
-        sh = ifcopenshell.geom.create_shape(s, p)
+        sh = k.create_shape(p)
         g = sh.geometry
         out.append({"name": str(p.Name or p.GlobalId), "verts": list(g.verts), "faces": list(g.faces)})
     except Exception as e:
