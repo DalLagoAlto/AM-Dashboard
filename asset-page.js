@@ -220,15 +220,10 @@ function initializeAssetPage() {
 
   function renderMaterials(materials, fileName) {
     if (!materials.length) return;
-    const summary = new Map();
-    for (const row of materials) {
-      for (const mat of row.materials) summary.set(mat, (summary.get(mat) || 0) + 1);
-    }
-    const rows = [...summary.entries()].sort((a, b) => b[1] - a[1]);
     localStorage.setItem("ifc-materials-paspoort", JSON.stringify({
       file: fileName,
       when: new Date().toISOString(),
-      rows
+      rows: materials
     }));
   }
 

@@ -37,12 +37,15 @@ def material_names(p):
             elif m.is_a("IfcMaterialList"):
                 names.extend(str(x.Name) for x in m.Materials if x)
     return names
+def material_rows(p):
+    rows = []
+    for mat in material_names(p):
+        rows.append({"onderdeel": str(p.Name or p.GlobalId), "code": p.is_a() + " · " + str(p.GlobalId), "materiaal": mat, "hoeveelheid": "", "eenheid": ""})
+    return rows
 for p in f.by_type("IfcProduct"):
     if not getattr(p, "Representation", None):
         continue
-    mats = material_names(p)
-    if mats:
-        materials.append({"name": str(p.Name or p.GlobalId), "type": p.is_a(), "globalId": str(p.GlobalId), "materials": mats})
+    materials.extend(material_rows(p))
     try:
         sh = k.create_shape(p)
         g = sh.geometry

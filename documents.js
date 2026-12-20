@@ -243,9 +243,10 @@ if (!section || !asset) {
     try { data = JSON.parse(localStorage.getItem("ifc-materials-paspoort") || "null"); } catch { data = null; }
     if (!data || !data.rows?.length) { panel.hidden = true; return; }
     document.querySelector("#ifc-materials-meta").textContent = `Geëxtraheerd uit ${data.file} · ${new Date(data.when).toLocaleString("nl-NL")}`;
-    document.querySelector("#ifc-materials-count").textContent = `${data.rows.length} materialen`;
-    const rows = data.rows.map(([mat, n]) => `<tr><td>${mat}</td><td>${n}</td></tr>`).join("");
-    document.querySelector("#ifc-materials-table").innerHTML = `<thead><tr><th>Materiaal</th><th>Aantal elementen</th></tr></thead><tbody>${rows}</tbody>`;
+    document.querySelector("#ifc-materials-count").textContent = `${data.rows.length} regels`;
+    import("./materials.js").then(({ MATERIAL_COLUMNS, renderMaterialsTable }) => {
+      renderMaterialsTable(document.querySelector("#ifc-materials-table"), { rows: data.rows, columns: MATERIAL_COLUMNS });
+    });
     panel.hidden = false;
   }
 
