@@ -236,9 +236,14 @@ if (!section || !asset) {
     openLink.hidden = false;
   }
 
+  function fileMatchesAsset(name) {
+    const lower = name.toLowerCase();
+    return lower.includes(asset.id.toLowerCase()) || (asset.name && lower.includes(asset.name.toLowerCase()));
+  }
+
   function renderFiles() {
     list.replaceChildren();
-    const allFiles = [...tabletFiles, ...uploadedFiles];
+    const allFiles = [...tabletFiles, ...uploadedFiles].filter((entry) => fileMatchesAsset(entry.name));
     document.querySelector("#document-count").textContent = allFiles.length;
     if (allFiles.length === 0) {
       const empty = document.createElement("div");
