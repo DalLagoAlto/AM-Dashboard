@@ -247,6 +247,13 @@ if (!section || !asset) {
     import("./materials.js").then(({ MATERIAL_COLUMNS, renderMaterialsTable }) => {
       renderMaterialsTable(document.querySelector("#ifc-materials-table"), { rows: data.rows, columns: MATERIAL_COLUMNS });
     });
+    document.querySelector("#ifc-materials-export").onclick = async () => {
+      const XLSX = await import("xlsx");
+      const ws = XLSX.utils.json_to_sheet(data.rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Materialen paspoort");
+      XLSX.writeFile(wb, `materiaal-paspoort-${data.file.replace(/\.[^.]+$/, "")}.xlsx`);
+    };
     panel.hidden = false;
   }
 
