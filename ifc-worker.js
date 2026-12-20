@@ -2,11 +2,13 @@ const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js";
 const PYODIDE_INDEX = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
 const IFOPSH_VERSION = "0.9.1+a963c38";
 const IFOPSH_TAG = "cp313-cp313-pyemscripten_2025_0_wasm32";
-const IFOPSH_WHEELS = [
+const IFOPSH_WHEELS_PARSE = [
   "ifcopenshell",
   "ifcopenshell_parse_schema_ifc2x3",
   "ifcopenshell_parse_schema_ifc4",
-  "ifcopenshell_parse_schema_ifc4x3_add2",
+  "ifcopenshell_parse_schema_ifc4x3_add2"
+].map((name) => `https://ifcopenshell.github.io/wasm-wheels/modular/${IFOPSH_VERSION}/${name}-${IFOPSH_VERSION}-${IFOPSH_TAG}.whl`);
+const IFOPSH_WHEELS_GEOM = [
   "ifcopenshell_geometry_kernel_manifold",
   "ifcopenshell_geometry_mapping_ifc2x3",
   "ifcopenshell_geometry_mapping_ifc4",
@@ -46,7 +48,8 @@ async function getPyodide() {
       await py.loadPackage(["micropip", "numpy"]);
       const micropip = py.pyimport("micropip");
       await micropip.install("typing-extensions");
-      await micropip.install(IFOPSH_WHEELS);
+      await micropip.install(IFOPSH_WHEELS_PARSE);
+      await micropip.install(IFOPSH_WHEELS_GEOM);
       return py;
     })();
   }
