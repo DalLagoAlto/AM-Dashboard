@@ -67,66 +67,29 @@ function initializeAssetPage() {
     placeholder.hidden = true;
   }
 
-  const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js";
   const IFOPSH_VERSION = "0.9.1+a963c38";
-  const IFOPSH_TAG = "cp313-cp313-pyemscripten_2025_0_wasm32";
-  const IFOPSH_WHEELS = [
-    "ifcopenshell",
-    "ifcopenshell_parse_schema_ifc2x3",
-    "ifcopenshell_parse_schema_ifc4",
-    "ifcopenshell_parse_schema_ifc4x3_add2",
-    "ifcopenshell_geometry_kernel_manifold",
-    "ifcopenshell_geometry_mapping_ifc2x3",
-    "ifcopenshell_geometry_mapping_ifc4",
-    "ifcopenshell_geometry_mapping_ifc4x3_add2"
-  ].map((name) => `https://ifcopenshell.github.io/wasm-wheels/modular/${IFOPSH_VERSION}/${name}-${IFOPSH_VERSION}-${IFOPSH_TAG}.whl`);
 
-  const EXTRACT_PY = `
-import ifcopenshell, ifcopenshell.geom, json
-f = ifcopenshell.open("/tmp/model.ifc")
-s = ifcopenshell.geom.settings()
-s.set("weld-vertices", True)
-s.set("use-world-coords", True)
-k = ifcopenshell.geom.kernel(s, f, geometry_library="manifold")
-out = []
-errors = []
-for p in f.by_type("IfcProduct"):
-    if not getattr(p, "Representation", None):
-        continue
-    try:
-        sh = k.create_shape(p)
-        g = sh.geometry
-        out.append({"name": str(p.Name or p.GlobalId), "verts": list(g.verts), "faces": list(g.faces)})
-    except Exception as e:
-        errors.append(str(p.GlobalId) + ": " + str(e))
-json.dumps({"schema": str(f.schema), "parts": out, "errorCount": len(errors), "errors": errors[:5]})
-`;
+  let ifcWorker = null;
+  function extractModel(fileData, onProgress) {
+    if (!ifcWorker) {
+      ifcWorker = new Worker(new URL("./ifc-worker.js", import.meta.url));
+    }
+    return new Promise((resolve, reject) => {
+      const handler = (event) => {
+        const msg = event.data;
+        if (msg.type === "progress") onProgress(msg.message);
+        else if (msg.type === "done") { ifcWorker.removeEventListener("message", handler); resolve(msg); }
+        else if (msg.type === "error") { ifcWorker.removeEventListener("message", handler); reject(new Error(msg.message)); }
+      };
+      ifcWorker.addEventListener("message", handler);
+      ifcWorker.postMessage({ fileData }, [fileData]);
+    });
+  }
 
   let pyodide = null;
   let three = null;
   let scene, camera, renderer, controls, modelGroup;
   let loadSequence = 0;
-
-  async function ensurePyodide(onProgress) {
-    if (pyodide) return pyodide;
-    onProgress("Pyodide laden (Python in WASM)...");
-    if (!window.loadPyodide) {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = PYODIDE_URL;
-        script.onload = resolve;
-        script.onerror = () => reject(new Error("Pyodide CDN onbereikbaar"));
-        document.head.append(script);
-      });
-    }
-    pyodide = await window.loadPyodide();
-    onProgress("IfcOpenShell WASM installeren...");
-    await pyodide.loadPackage(["micropip", "numpy"]);
-    const micropip = pyodide.pyimport("micropip");
-    await micropip.install("typing-extensions");
-    await micropip.install(IFOPSH_WHEELS);
-    return pyodide;
-  }
 
   async function ensureThree(canvas) {
     if (three) return three;
@@ -200,14 +163,7 @@ json.dumps({"schema": str(f.schema), "parts": out, "errorCount": len(errors), "e
       const T = await ensureThree(canvas);
       showStatus("IfcOpenShell WASM laden (kan even duren)...");
       if (sequence !== loadSequence) return;
-      const py = await ensurePyodide(showStatus);
-      if (sequence !== loadSequence) return;
-      showStatus("IFC-bestand naar WASM kopiëren...");
-      py.FS.writeFile("/tmp/model.ifc", new Uint8Array(fileData));
-      showStatus("Geometrie uit IFC extraheren (IfcOpenShell)...");
-      if (sequence !== loadSequence) return;
-      const json = py.runPython(EXTRACT_PY);
-      const result = JSON.parse(json);
+      const result = await extractModel(fileData.buffer.slice(fileData.byteOffset, fileData.byteOffset + fileData.byteLength), showStatus);
       const parts = result.parts || [];
       if (sequence !== loadSequence) return;
       if (!parts.length) {
@@ -226,6 +182,8 @@ json.dumps({"schema": str(f.schema), "parts": out, "errorCount": len(errors), "e
         geometry.computeVertexNormals();
         const mesh = new T.Mesh(geometry, material);
         mesh.userData.name = part.name;
+        mesh.userData.type = part.type;
+        mesh.userData.globalId = part.globalId;
         modelGroup.add(mesh);
         geometry.computeBoundingBox();
         box.union(geometry.boundingBox);
@@ -237,6 +195,7 @@ json.dumps({"schema": str(f.schema), "parts": out, "errorCount": len(errors), "e
       camera.position.set(center.x + size, center.y + size * 0.6, center.z + size);
       controls.target.copy(center);
       controls.update();
+      setupControls(T, parts);
       modelInfo.textContent = `${file.name} · ${objectCount.toLocaleString("nl-NL")} objecten · IfcOpenShell ${IFOPSH_VERSION}`;
       fitButton.disabled = false;
       hideStatus();
@@ -245,6 +204,89 @@ json.dumps({"schema": str(f.schema), "parts": out, "errorCount": len(errors), "e
       showStatus(`Het IFC-bestand kon niet worden geladen: ${error instanceof Error ? error.message : String(error)}`, true);
     }
   });
+
+  const toolbar = document.querySelector("#viewer-toolbar");
+  const clipToggle = document.querySelector("#clip-toggle");
+  const clipSlider = document.querySelector("#clip-slider");
+  const isolateSelect = document.querySelector("#isolate-select");
+  const measureToggle = document.querySelector("#measure-toggle");
+  const edgesToggle = document.querySelector("#edges-toggle");
+  const propsPanel = document.querySelector("#viewer-props");
+  let clipPlane = null;
+  let measureMode = false;
+  let measurePoints = [];
+  let raycaster = null;
+
+  function setupControls(T, parts) {
+    toolbar.hidden = false;
+    raycaster = new T.Raycaster();
+    const types = [...new Set(parts.map((p) => p.type))].sort();
+    for (const type of types) {
+      const option = document.createElement("option");
+      option.value = type;
+      option.textContent = `${type} (${parts.filter((p) => p.type === type).length})`;
+      isolateSelect.append(option);
+    }
+    const box = new T.Box3().setFromObject(modelGroup);
+    clipPlane = new T.Plane(new T.Vector3(-1, 0, 0), 0);
+    const size = box.getSize(new T.Vector3());
+    const center = box.getCenter(new T.Vector3());
+    clipSlider.oninput = () => {
+      if (!clipPlane) return;
+      const t = Number(clipSlider.value) / 100;
+      clipPlane.constant = center.x + size.x * (0.5 - t);
+      renderer.clippingPlanes = clipToggle.classList.contains("active") ? [clipPlane] : [];
+    };
+    clipToggle.addEventListener("click", () => {
+      clipToggle.classList.toggle("active");
+      renderer.localClippingEnabled = clipToggle.classList.contains("active");
+      renderer.clippingPlanes = renderer.localClippingEnabled ? [clipPlane] : [];
+      clipSlider.oninput();
+    });
+    isolateSelect.addEventListener("change", () => {
+      const type = isolateSelect.value;
+      modelGroup.children.forEach((mesh) => {
+        mesh.visible = !type || mesh.userData.type === type;
+      });
+    });
+    measureToggle.addEventListener("click", () => {
+      measureMode = !measureMode;
+      measureToggle.classList.toggle("active", measureMode);
+      measurePoints = [];
+      if (!measureMode) propsPanel.hidden = true;
+    });
+    edgesToggle.addEventListener("click", () => {
+      const active = edgesToggle.classList.toggle("active");
+      modelGroup.children.forEach((mesh) => {
+        if (!mesh.userData.edges) {
+          mesh.userData.edges = new T.LineSegments(new T.EdgesGeometry(mesh.geometry), new T.LineBasicMaterial({ color: 0x222222 }));
+          mesh.add(mesh.userData.edges);
+        }
+        mesh.userData.edges.visible = active;
+      });
+    });
+    renderer.domElement.addEventListener("click", (event) => {
+      if (!raycaster || !modelGroup.children.length) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const pointer = new T.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(modelGroup.children.filter((m) => m.visible), false);
+      if (!hits.length) return;
+      const mesh = hits[0].object;
+      if (measureMode) {
+        measurePoints.push(hits[0].point);
+        if (measurePoints.length === 2) {
+          const dist = measurePoints[0].distanceTo(measurePoints[1]);
+          propsPanel.hidden = false;
+          propsPanel.innerHTML = `<strong>Afstand:</strong> ${dist.toFixed(2)} m`;
+          measurePoints = [];
+        }
+        return;
+      }
+      propsPanel.hidden = false;
+      propsPanel.innerHTML = `<strong>${mesh.userData.name || "object"}</strong><br>Type: ${mesh.userData.type || "?"}<br>GlobalId: ${mesh.userData.globalId || "?"}`;
+    });
+  }
 
   fitButton.addEventListener("click", () => {
     if (!modelGroup || !three || !camera || !controls) return;

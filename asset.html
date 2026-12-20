@@ -58,10 +58,18 @@
         <section class="panel viewer-panel">
           <div class="panel-heading viewer-heading"><div><h2>3D-model</h2><p>IFC-model lokaal laden en in de browser bekijken</p></div>
             <div class="viewer-actions"><label class="primary-button file-button">Kies IFC-bestand<input id="ifc-file" type="file" accept=".ifc,.ifczip,.zip,application/zip,application/octet-stream,*/*"></label><button class="subtle-button" id="fit-model" disabled>Passend in beeld</button></div>
+            <div class="viewer-toolbar" id="viewer-toolbar" hidden>
+              <button class="subtle-button" id="clip-toggle" title="Clipping-vlak aan/uit">✂ Clipping</button>
+              <input type="range" id="clip-slider" min="0" max="100" value="50" title="Clipping-positie">
+              <select id="isolate-select" title="Isoleer IFC-type"><option value="">Alle types</option></select>
+              <button class="subtle-button" id="measure-toggle" title="Afstand meten (twee keer klikken)">📏 Meten</button>
+              <button class="subtle-button" id="edges-toggle" title="Kanten/weergave wisselen">◱ Randen</button>
+            </div>
           </div>
           <div class="viewer-frame">
             <canvas id="ifc-canvas" aria-label="3D IFC-modelweergave"></canvas>
             <div class="viewer-placeholder" id="viewer-placeholder"><span class="viewer-cube" aria-hidden="true">◇</span><strong>Nog geen model geladen</strong><span>Selecteer een IFC-bestand om de 3D-weergave te starten.</span></div>
+            <div class="viewer-props" id="viewer-props" hidden></div>
             <div class="viewer-loading" id="viewer-loading" hidden><span class="spinner"></span><span id="viewer-status">Model voorbereiden...</span></div>
           </div>
           <div class="viewer-foot"><span id="model-info">De geometrie wordt lokaal in je browser verwerkt.</span><span>three.js · IfcOpenShell WASM</span></div>

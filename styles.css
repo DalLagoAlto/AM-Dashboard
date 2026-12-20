@@ -332,3 +332,10 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
   .export-button { align-self: flex-end; }.metrics { gap: 7px; }.metric-top { font-size: 9px; }
   .map-legend { gap: 7px; }.map-attribution { font-size: 6px; }
 }
+
+.viewer-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-top: 1px solid var(--border); }
+.viewer-toolbar .subtle-button.active { background: var(--accent); color: #fff; }
+.viewer-toolbar input[type="range"] { width: 120px; }
+.viewer-toolbar select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.viewer-props { position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,0.95); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; max-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); z-index: 5; }
+.viewer-frame { position: relative; }
