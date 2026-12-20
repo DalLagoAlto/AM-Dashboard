@@ -68,26 +68,91 @@ function initializeAssetPage() {
     placeholder.hidden = true;
   }
 
-  async function renderIfcMaterials(fileData) {
-    const panel = document.querySelector("#materials-panel");
-    const tableContainer = document.querySelector("#materials-table");
-    const count = document.querySelector("#materials-count");
-    try {
-      const materials = await import("./materials.js");
-      const modelID = ifcAPI.OpenModel(new Uint8Array(fileData));
-      const result = materials.extractIfcMaterials(ifcAPI, modelID, webIFC);
-      ifcAPI.CloseModel(modelID);
-      if (!result.rows.length) {
-        panel.hidden = true;
-        return;
-      }
-      count.textContent = `${result.rows.length} regels`;
-      materials.renderMaterialsTable(tableContainer, result);
-      panel.hidden = false;
-    } catch (error) {
-      console.error("Materialen uit IFC lezen mislukt:", error);
-      panel.hidden = true;
+  const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js";
+  const IFOPSH_VERSION = "0.9.1+a963c38";
+  const IFOPSH_WHEEL = `https://ifcopenshell.github.io/wasm-wheels/modular/${IFOPSH_VERSION}/ifcopenshell-${IFOPSH_VERSION}-cp313-cp313-pyemscripten_2025_0_wasm32.whl`;
+
+  const EXTRACT_PY = `
+import ifcopenshell, ifcopenshell.geom, json
+f = ifcopenshell.open("/tmp/model.ifc")
+s = ifcopenshell.geom.settings()
+s.set("weld-vertices", True)
+s.set("use-world-coords", True)
+out = []
+for p in f.by_type("IfcProduct"):
+    if not getattr(p, "Representation", None):
+        continue
+    try:
+        sh = ifcopenshell.geom.create_shape(s, p)
+    except Exception:
+        continue
+    g = sh.geometry
+    out.append({"name": str(p.Name or p.GlobalId), "verts": list(g.verts), "faces": list(g.faces)})
+json.dumps(out)
+`;
+
+  let pyodide = null;
+  let three = null;
+  let scene, camera, renderer, controls, modelGroup;
+  let loadSequence = 0;
+
+  async function ensurePyodide(onProgress) {
+    if (pyodide) return pyodide;
+    onProgress("Pyodide laden (Python in WASM)...");
+    if (!window.loadPyodide) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = PYODIDE_URL;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("Pyodide CDN onbereikbaar"));
+        document.head.append(script);
+      });
     }
+    pyodide = await window.loadPyodide();
+    onProgress("IfcOpenShell WASM installeren...");
+    await pyodide.loadPackage(["micropip", "numpy"]);
+    const micropip = pyodide.pyimport("micropip");
+    await micropip.install("typing-extensions");
+    await micropip.install(IFOPSH_WHEEL);
+    return pyodide;
+  }
+
+  async function ensureThree(canvas) {
+    if (three) return three;
+    three = await import("three");
+    const { OrbitControls } = await import("three/examples/jsm/controls/OrbitControls.js");
+    renderer = new three.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    scene = new three.Scene();
+    scene.background = new three.Color(0xf5f7f8);
+    camera = new three.PerspectiveCamera(50, 1, 0.01, 10000);
+    camera.position.set(10, 10, 10);
+    controls = new OrbitControls(camera, renderer.domElement);
+    scene.add(new three.HemisphereLight(0xffffff, 0x8899aa, 1.2));
+    const dir = new three.DirectionalLight(0xffffff, 1.0);
+    dir.position.set(20, 40, 20);
+    scene.add(dir);
+    modelGroup = new three.Group();
+    scene.add(modelGroup);
+    const resize = () => {
+      const frame = canvas.parentElement;
+      renderer.setSize(frame.clientWidth, frame.clientHeight, false);
+      camera.aspect = frame.clientWidth / Math.max(frame.clientHeight, 1);
+      camera.updateProjectionMatrix();
+    };
+    new ResizeObserver(resize).observe(canvas.parentElement);
+    resize();
+    const loop = () => {
+      requestAnimationFrame(loop);
+      controls.update();
+      renderer.render(scene, camera);
+    };
+    loop();
+    return three;
+  }
+
+  function statusColor(status) {
+    return { good: 0x48a88b, attention: 0xe0a23f, critical: 0xd76761, unknown: 0x89949b }[status] || 0x89949b;
   }
 
   input.addEventListener("change", async (event) => {
@@ -98,17 +163,15 @@ function initializeAssetPage() {
     try {
       fileData = await file.arrayBuffer();
     } catch {
-      try {
-        fileData = await new Response(file).arrayBuffer();
-      } catch { /* val door naar melding hieronder */ }
+      try { fileData = await new Response(file).arrayBuffer(); } catch { /* melding hieronder */ }
     }
     input.value = "";
     if (!fileData || fileData.byteLength === 0) {
-      showStatus("Het bestand kon niet worden gelezen. Kopieer het bestand eerst naar de interne opslag van de tablet (bijv. via de bestanden-app) en probeer het opnieuw.", true);
+      showStatus("Het bestand kon niet worden gelesen. Kies het bestand opnieuw.", true);
       return;
     }
-    if (!/\.(ifc|ifczip|xkt|step|stp)$/i.test(file.name)) {
-      showStatus("Kies een IFC-, IFCZIP-, XKT-, STEP- of STP-bestand.", true);
+    if (!/\.(ifc|ifczip|zip)$/i.test(file.name)) {
+      showStatus("Kies een IFC- of IFCZIP-bestand (.ifc / .ifczip / .zip).", true);
       return;
     }
     const canvas = document.querySelector("#ifc-canvas");
@@ -116,75 +179,51 @@ function initializeAssetPage() {
       showStatus("Deze browser ondersteunt WebGL niet; het 3D-model kan niet worden weergegeven.", true);
       return;
     }
-
     fitButton.disabled = true;
     placeholder.hidden = true;
     loading.hidden = false;
     loading.classList.remove("error");
-    showStatus("IFC-bestand laden...");
-
     try {
-      if (!viewer) {
-        const [{ Viewer, WebIFCLoaderPlugin, XKTLoaderPlugin }, WebIFC, wasmModule] = await Promise.all([
-          import("@xeokit/xeokit-sdk"),
-          import("web-ifc"),
-          import("web-ifc/web-ifc.wasm?url")
-        ]);
-        const wasmUrl = wasmModule.default;
-        viewer = new Viewer({ canvasId: "ifc-canvas" });
-        webIFC = WebIFC;
-        const dataSource = {
-          getIFC(src, ok, error) {
-            const buffer = fileBuffers.get(src);
-            if (buffer) ok(buffer);
-            else error("IFC-bestand niet gevonden in het geheugen.");
-          },
-          getXKT(src, ok, error) {
-            const buffer = fileBuffers.get(src);
-            if (buffer) ok(buffer);
-            else error("XKT-bestand niet gevonden in het geheugen.");
-          }
-        };
-        xktLoader = new XKTLoaderPlugin(viewer, { dataSource });
-        ifcAPI = new webIFC.IfcAPI();
-        ifcAPI.SetWasmPath(wasmUrl.slice(0, wasmUrl.lastIndexOf("/") + 1));
-        showStatus("IFC-parser initialiseren...");
-        await ifcAPI.Init();
-        if (sequence !== loadSequence) return;
-        ifcLoader = new WebIFCLoaderPlugin(viewer, { WebIFC, IfcAPI: ifcAPI, dataSource });
-      }
+      showStatus("3D-omgeving opzetten (Three.js)...");
       if (sequence !== loadSequence) return;
-      const isXkt = /\.xkt$/i.test(file.name);
-      showStatus(`${isXkt ? "XKT" : "IFC"}-bestand laden...`);
-      const objectUrl = URL.createObjectURL(file);
-      fileBuffers.set(objectUrl, fileData);
-      const loader = isXkt ? xktLoader : ifcLoader;
-      const model = loader.load({
-        id: `model-${sequence}`,
-        src: objectUrl,
-        ...(isXkt ? {} : { excludeTypes: ["IfcSpace"] })
-      });
-      model.on("loaded", () => {
-        const data = fileBuffers.get(objectUrl);
-        fileBuffers.delete(objectUrl);
-        URL.revokeObjectURL(objectUrl);
-        if (sequence !== loadSequence) return;
-        currentModel = model;
-        viewer.cameraFlight.flyTo({ aabb: model.aabb, duration: 0.5 });
-        modelInfo.textContent = `${file.name} · ${model.numObjects.toLocaleString("nl-NL")} objecten`;
-        fitButton.disabled = false;
-        hideStatus();
-        if (!isXkt && ifcAPI && webIFC && data) {
-          void renderIfcMaterials(data);
-        }
-      });
-      model.on("error", (message) => {
-        fileBuffers.delete(objectUrl);
-        URL.revokeObjectURL(objectUrl);
-        if (sequence !== loadSequence) return;
-        const text = message instanceof Error ? message.message : typeof message === "string" && message ? message : "onbekende fout";
-        showStatus(`Het IFC-bestand kon niet worden geladen: ${text}`, true);
-      });
+      const T = await ensureThree(canvas);
+      showStatus("IfcOpenShell WASM laden (kan even duren)...");
+      if (sequence !== loadSequence) return;
+      const py = await ensurePyodide(showStatus);
+      if (sequence !== loadSequence) return;
+      showStatus("IFC-bestand naar WASM kopiëren...");
+      py.FS.writeFile("/tmp/model.ifc", new Uint8Array(fileData));
+      showStatus("Geometrie uit IFC extraheren (IfcOpenShell)...");
+      if (sequence !== loadSequence) return;
+      const json = py.runPython(EXTRACT_PY);
+      const parts = JSON.parse(json);
+      if (sequence !== loadSequence) return;
+      modelGroup.clear();
+      const material = new T.MeshStandardMaterial({ color: statusColor(asset.status), roughness: 0.8, metalness: 0.05 });
+      let objectCount = 0;
+      const box = new T.Box3();
+      for (const part of parts) {
+        if (!part.verts.length || !part.faces.length) continue;
+        const geometry = new T.BufferGeometry();
+        geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(part.verts), 3));
+        geometry.setIndex(new T.BufferAttribute(new Uint32Array(part.faces), 1));
+        geometry.computeVertexNormals();
+        const mesh = new T.Mesh(geometry, material);
+        mesh.userData.name = part.name;
+        modelGroup.add(mesh);
+        geometry.computeBoundingBox();
+        box.union(geometry.boundingBox);
+        objectCount++;
+      }
+      if (!objectCount) throw new Error("Geen geometrie gevonden in het IFC-bestand.");
+      const center = box.getCenter(new T.Vector3());
+      const size = box.getSize(new T.Vector3()).length() || 1;
+      camera.position.set(center.x + size, center.y + size * 0.6, center.z + size);
+      controls.target.copy(center);
+      controls.update();
+      modelInfo.textContent = `${file.name} · ${objectCount.toLocaleString("nl-NL")} objecten · IfcOpenShell ${IFOPSH_VERSION}`;
+      fitButton.disabled = false;
+      hideStatus();
     } catch (error) {
       console.error("IFC model kon niet worden geladen:", error);
       showStatus(`Het IFC-bestand kon niet worden geladen: ${error instanceof Error ? error.message : String(error)}`, true);
@@ -192,7 +231,14 @@ function initializeAssetPage() {
   });
 
   fitButton.addEventListener("click", () => {
-    if (viewer && currentModel) viewer.cameraFlight.flyTo({ aabb: currentModel.aabb, duration: 0.5 });
+    if (!modelGroup || !three || !camera || !controls) return;
+    const box = new three.Box3().setFromObject(modelGroup);
+    if (box.isEmpty()) return;
+    const center = box.getCenter(new three.Vector3());
+    const size = box.getSize(new three.Vector3()).length() || 1;
+    camera.position.set(center.x + size, center.y + size * 0.6, center.z + size);
+    controls.target.copy(center);
+    controls.update();
   });
 }
 

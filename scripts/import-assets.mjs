@@ -1,3 +1,4 @@
+const round = (value, digits = 6) => Number(value.toFixed(digits));
 // Imports the official City of Amsterdam "civiele constructies" dataset (bridges)
 // from the Datapunt API and regenerates assets.js with real WGS84 coordinates.
 // Usage: npm run import:assets
@@ -9,7 +10,7 @@ const PAGE_SIZE = 500;
 
 proj4.defs(
   "EPSG:28992",
-  "+proj=sterea +lat_0=52.15616055555555 +lon_0=5.38763888888889 +k=0.9999079 +x_0=155000 +y_0=463000 +ellps=bessel +units=m +no_defs"
+  "+proj=sterea +lat_0=52.15616055555555 +lon_0=5.38763888888889 +k=0.9999079 +x_0=155000 +y_0=463000 +ellps=bessel +towgs84=565.417,50.3319,465.552,-0.398957,0.343988,-1.8774,4.0725 +units=m +no_defs"
 );
 const rdToWgs84 = (x, y) => {
   const [lng, lat] = proj4("EPSG:28992", "EPSG:4326", [x, y]);
@@ -41,12 +42,23 @@ function parseCsv(text) {
   return rows.slice(1).map((cells) => Object.fromEntries(header.map((h, i) => [h, cells[i] ?? ""])));
 }
 
-function polygonCentroid(wkt) {
+function polygonRing(wkt) {
   const match = wkt.match(/POLYGON\s*\(\(([^)]+)\)\)/i);
   if (!match) return null;
-  const points = match[1].trim().split(",").map((pair) => pair.trim().split(/\s+/).map(Number));
-  const sum = points.reduce((acc, [x, y]) => ({ x: acc.x + x, y: acc.y + y }), { x: 0, y: 0 });
-  return { x: sum.x / points.length, y: sum.y / points.length };
+  return match[1].trim().split(",").map((pair) => pair.trim().split(/\s+/).map(Number));
+}
+
+function simplifyRing(points, maxPoints = 60) {
+  if (points.length <= maxPoints) return points;
+  const step = Math.ceil(points.length / maxPoints);
+  return points.filter((_, index) => index % step === 0);
+}
+
+function polygonCentroid(wkt) {
+  const ring = polygonRing(wkt);
+  if (!ring) return null;
+  const sum = ring.reduce((acc, [x, y]) => ({ x: acc.x + x, y: acc.y + y }), { x: 0, y: 0 });
+  return { x: sum.x / ring.length, y: sum.y / ring.length };
 }
 
 async function fetchAllBridges() {
@@ -131,7 +143,11 @@ for (const bridge of bridges) {
   const centroid = polygonCentroid(bridge.geometrie || "");
   if (!centroid || !Number.isFinite(centroid.x) || !Number.isFinite(centroid.y)) continue;
   const { lat, lng } = rdToWgs84(centroid.x, centroid.y);
-  located.push({ bridge, lat, lng });
+  const ring = polygonRing(bridge.geometrie || "");
+  const shape = ring
+    ? simplifyRing(ring).map(([x, y]) => { const p = rdToWgs84(x, y); return [round(p.lat, 7), round(p.lng, 7)]; })
+    : null;
+  located.push({ bridge, lat, lng, shape });
 }
 console.log(`OSM-match: ${osmMatched} van ${bridges.length} bruggen exact; rest via polygoon-centroid.`);
 
@@ -141,10 +157,9 @@ const minLat = Math.min(...lats);
 const maxLat = Math.max(...lats);
 const minLng = Math.min(...lngs);
 const maxLng = Math.max(...lngs);
-const round = (value, digits = 6) => Number(value.toFixed(digits));
 
 const assets = located
-  .map(({ bridge, lat, lng }) => ({
+  .map(({ bridge, lat, lng, shape }) => ({
     id: bridge.objectnummer || `BRU-${bridge.id}`,
     name: bridge.objectnaam || bridge.objectnummer || `Brug ${bridge.id}`,
     type: "Brug",
@@ -156,6 +171,7 @@ const assets = located
     y: Math.round((1 - (lat - minLat) / (maxLat - minLat || 1)) * 100),
     lat: round(lat),
     lng: round(lng),
+    ...(shape ? { shape } : {}),
     note: `${bridge.type || "Brug"}${bridge.materiaal ? ` · materiaal: ${bridge.materiaal}` : ""}`
   }))
   .sort((a, b) => a.id.localeCompare(b.id, "nl", { numeric: true }));
