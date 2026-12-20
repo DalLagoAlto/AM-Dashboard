@@ -31,13 +31,19 @@ function renderMarkers() {
   );
   markers.clearLayers();
   for (const asset of visible) {
-    const marker = L.circleMarker([asset.lat, asset.lng], {
-      radius: asset.status === "critical" ? 9 : 7,
-      color: "#fff",
-      weight: 2,
-      fillColor: { good: "#48a88b", attention: "#e0a23f", critical: "#d76761", unknown: "#89949b" }[asset.status],
-      fillOpacity: 1
-    });
+    const fillColor = { good: "#48a88b", attention: "#e0a23f", critical: "#d76761", unknown: "#89949b" }[asset.status];
+    let marker;
+    if (asset.shape && asset.shape.length >= 3) {
+      marker = L.polygon(asset.shape, { color: "#fff", weight: 2, fillColor, fillOpacity: 0.85 });
+    } else {
+      marker = L.circleMarker([asset.lat, asset.lng], {
+        radius: asset.status === "critical" ? 9 : 7,
+        color: "#fff",
+        weight: 2,
+        fillColor,
+        fillOpacity: 1
+      });
+    }
     const popup = document.createElement("div");
     popup.className = "gis-popup";
     const name = document.createElement("strong");
