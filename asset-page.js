@@ -84,17 +84,22 @@ f = ifcopenshell.open("/tmp/model.ifc")
 s = ifcopenshell.geom.settings()
 s.set("weld-vertices", True)
 s.set("use-world-coords", True)
+try:
+    s.set("geometry-library", "manifold")
+except Exception:
+    pass
 out = []
+errors = []
 for p in f.by_type("IfcProduct"):
     if not getattr(p, "Representation", None):
         continue
     try:
         sh = ifcopenshell.geom.create_shape(s, p)
-    except Exception:
-        continue
-    g = sh.geometry
-    out.append({"name": str(p.Name or p.GlobalId), "verts": list(g.verts), "faces": list(g.faces)})
-json.dumps(out)
+        g = sh.geometry
+        out.append({"name": str(p.Name or p.GlobalId), "verts": list(g.verts), "faces": list(g.faces)})
+    except Exception as e:
+        errors.append(str(p.GlobalId) + ": " + str(e))
+json.dumps({"schema": str(f.schema), "parts": out, "errorCount": len(errors), "errors": errors[:5]})
 `;
 
   let pyodide = null;
@@ -202,8 +207,13 @@ json.dumps(out)
       showStatus("Geometrie uit IFC extraheren (IfcOpenShell)...");
       if (sequence !== loadSequence) return;
       const json = py.runPython(EXTRACT_PY);
-      const parts = JSON.parse(json);
+      const result = JSON.parse(json);
+      const parts = result.parts || [];
       if (sequence !== loadSequence) return;
+      if (!parts.length) {
+        const detail = result.errors?.length ? ` Eerste fout: ${result.errors[0]}` : "";
+        throw new Error(`Geen geometrie gevonden (schema: ${result.schema || "?"}, ${result.errorCount || 0} productfouten).${detail}`);
+      }
       modelGroup.clear();
       const material = new T.MeshStandardMaterial({ color: statusColor(asset.status), roughness: 0.8, metalness: 0.05 });
       let objectCount = 0;
