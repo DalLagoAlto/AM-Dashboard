@@ -196,6 +196,7 @@ function initializeAssetPage() {
       controls.target.copy(center);
       controls.update();
       setupControls(T, parts);
+      renderMaterials(result.materials || []);
       modelInfo.textContent = `${file.name} · ${objectCount.toLocaleString("nl-NL")} objecten · IfcOpenShell ${IFOPSH_VERSION}`;
       fitButton.disabled = false;
       hideStatus();
@@ -216,6 +217,22 @@ function initializeAssetPage() {
   let measureMode = false;
   let measurePoints = [];
   let raycaster = null;
+
+  function renderMaterials(materials) {
+    const panel = document.querySelector("#materials-panel");
+    const table = document.querySelector("#materials-table");
+    const count = document.querySelector("#materials-count");
+    if (!materials.length) { panel.hidden = true; return; }
+    const summary = new Map();
+    for (const row of materials) {
+      for (const mat of row.materials) summary.set(mat, (summary.get(mat) || 0) + 1);
+    }
+    count.textContent = `${summary.size} materialen · ${materials.length} elementen`;
+    const rows = [...summary.entries()].sort((a, b) => b[1] - a[1])
+      .map(([mat, n]) => `<tr><td>${mat}</td><td>${n}</td></tr>`).join("");
+    table.innerHTML = `<thead><tr><th>Materiaal</th><th>Aantal elementen</th></tr></thead><tbody>${rows}</tbody>`;
+    panel.hidden = false;
+  }
 
   function setupControls(T, parts) {
     toolbar.hidden = false;

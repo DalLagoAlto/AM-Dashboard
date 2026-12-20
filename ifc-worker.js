@@ -23,17 +23,33 @@ s.set("weld-vertices", True)
 s.set("use-world-coords", True)
 k = ifcopenshell.geom.kernel(s, f, geometry_library="manifold")
 out = []
+materials = []
 errors = []
+def material_names(p):
+    names = []
+    for rel in getattr(p, "HasAssociations", []) or []:
+        if rel.is_a("IfcRelAssociatesMaterial"):
+            m = rel.RelatingMaterial
+            if m.is_a("IfcMaterial"):
+                names.append(str(m.Name))
+            elif m.is_a("IfcMaterialLayerSet"):
+                names.append(" / ".join(str(l.Material.Name) for l in m.MaterialLayers if l.Material))
+            elif m.is_a("IfcMaterialList"):
+                names.extend(str(x.Name) for x in m.Materials if x)
+    return names
 for p in f.by_type("IfcProduct"):
     if not getattr(p, "Representation", None):
         continue
+    mats = material_names(p)
+    if mats:
+        materials.append({"name": str(p.Name or p.GlobalId), "type": p.is_a(), "globalId": str(p.GlobalId), "materials": mats})
     try:
         sh = k.create_shape(p)
         g = sh.geometry
         out.append({"name": str(p.Name or p.GlobalId), "globalId": str(p.GlobalId), "type": p.is_a(), "verts": list(g.verts), "faces": list(g.faces)})
     except Exception as e:
         errors.append(str(p.GlobalId) + ": " + str(e))
-json.dumps({"schema": str(f.schema), "parts": out, "errorCount": len(errors), "errors": errors[:5]})
+json.dumps({"schema": str(f.schema), "parts": out, "materials": materials, "errorCount": len(errors), "errors": errors[:5]})
 `;
 
 let pyodidePromise = null;
