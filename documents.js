@@ -247,8 +247,8 @@ if (!section || !asset) {
   function renderFiles() {
     list.replaceChildren();
     const all = [...tabletFiles, ...uploadedFiles];
-    const matched = asset ? all.filter((entry) => fileMatchesAsset(entry.name)) : [];
-    const allFiles = matched.length ? matched : all;
+    const explicitAsset = params.get("id") && asset;
+    const allFiles = explicitAsset ? all.filter((entry) => fileMatchesAsset(entry.name)) : all;
     document.querySelector("#document-count").textContent = allFiles.length;
     if (allFiles.length === 0) {
       const empty = document.createElement("div");
