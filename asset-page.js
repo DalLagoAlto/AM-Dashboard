@@ -69,7 +69,14 @@ function initializeAssetPage() {
 
   const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js";
   const IFOPSH_VERSION = "0.9.1+a963c38";
-  const IFOPSH_WHEEL = `https://ifcopenshell.github.io/wasm-wheels/modular/${IFOPSH_VERSION}/ifcopenshell-${IFOPSH_VERSION}-cp313-cp313-pyemscripten_2025_0_wasm32.whl`;
+  const IFOPSH_TAG = "cp313-cp313-pyemscripten_2025_0_wasm32";
+  const IFOPSH_WHEELS = [
+    "ifcopenshell",
+    "ifcopenshell_parse_schema_ifc2x3",
+    "ifcopenshell_parse_schema_ifc4",
+    "ifcopenshell_parse_schema_ifc4x3_add2",
+    "ifcopenshell_geometry_kernel_manifold"
+  ].map((name) => `https://ifcopenshell.github.io/wasm-wheels/modular/${IFOPSH_VERSION}/${name}-${IFOPSH_VERSION}-${IFOPSH_TAG}.whl`);
 
   const EXTRACT_PY = `
 import ifcopenshell, ifcopenshell.geom, json
@@ -112,7 +119,7 @@ json.dumps(out)
     await pyodide.loadPackage(["micropip", "numpy"]);
     const micropip = pyodide.pyimport("micropip");
     await micropip.install("typing-extensions");
-    await micropip.install(IFOPSH_WHEEL);
+    await micropip.install(IFOPSH_WHEELS);
     return pyodide;
   }
 
