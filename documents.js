@@ -238,12 +238,17 @@ if (!section || !asset) {
 
   function fileMatchesAsset(name) {
     const lower = name.toLowerCase();
-    return lower.includes(asset.id.toLowerCase()) || (asset.name && lower.includes(asset.name.toLowerCase()));
+    const idDigits = asset.id.replace(/\D/g, "");
+    return lower.includes(asset.id.toLowerCase())
+      || (idDigits.length >= 3 && lower.includes(idDigits))
+      || (asset.name && lower.includes(asset.name.toLowerCase()));
   }
 
   function renderFiles() {
     list.replaceChildren();
-    const allFiles = [...tabletFiles, ...uploadedFiles].filter((entry) => fileMatchesAsset(entry.name));
+    const all = [...tabletFiles, ...uploadedFiles];
+    const matched = asset ? all.filter((entry) => fileMatchesAsset(entry.name)) : [];
+    const allFiles = matched.length ? matched : all;
     document.querySelector("#document-count").textContent = allFiles.length;
     if (allFiles.length === 0) {
       const empty = document.createElement("div");
