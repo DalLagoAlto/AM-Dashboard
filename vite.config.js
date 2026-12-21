@@ -107,7 +107,7 @@ async function handleLocalDocuments(request, response, next) {
     folder = await findDocumentFolder(section);
   } catch (error) {
     if (error?.code === "ENOENT") {
-      jsonResponse(response, 404, { error: "De map Brug content is niet gevonden. Controleer Termux-opslagtoestemming." });
+      jsonResponse(response, 404, { error: `De map "Brug content" is niet gevonden (gezocht in: ${documentsRoot}). Op Windows: start met AM_DOCUMENTS_DIR="D:\\Documenten\\Ruud\\Brug content" npm run dev` });
       return;
     }
     if (error?.code === "EACCES" || error?.code === "EPERM") {
