@@ -340,7 +340,7 @@ if (!section || (assetId && !asset)) {
   async function loadTabletFiles() {
     refreshLocalFiles.disabled = true;
     localFolderStatus.className = "local-folder-status";
-    localFolderStatus.textContent = "Bestanden uit de tabletmap ophalen...";
+    localFolderStatus.textContent = "Bestanden uit de map ophalen...";
     try {
       const response = await fetch(`/api/local-documents?section=${encodeURIComponent(sectionKey)}`, {
         cache: "no-store"
