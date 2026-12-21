@@ -349,9 +349,7 @@ if (!section || (assetId && !asset)) {
       if (!response.ok) throw new Error(result.error || `Laden mislukt (${response.status}).`);
       tabletFiles = result.files.map((file) => ({ ...file, source: "tablet" }));
       localFolderStatus.className = "local-folder-status success";
-      localFolderStatus.textContent = tabletFiles.length
-        ? `${tabletFiles.length} bestand${tabletFiles.length === 1 ? "" : "en"} gekoppeld vanuit de tabletmap.`
-        : "Map gevonden, maar nog geen geschikte bestanden in deze categorie.";
+      localFolderStatus.textContent = "";
     } catch (error) {
       tabletFiles = [];
       localFolderStatus.className = "local-folder-status error";
