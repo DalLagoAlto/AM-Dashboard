@@ -25,13 +25,22 @@ function tokenize(text) {
   return String(text).toLowerCase().split(/[^a-zà-ÿ0-9]+/i).filter((token) => token.length > 2 && !STOPWORDS.has(token));
 }
 
+function normalize(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 function findAsset(fileName, text) {
-  const haystacks = [fileName.toLowerCase(), String(text || "").slice(0, 4000).toLowerCase()];
+  const haystacks = [fileName, String(text || "").slice(0, 4000)];
+  const normalized = haystacks.map(normalize);
   for (const haystack of haystacks) {
-    const match = assets.find((asset) => haystack.includes(asset.id.toLowerCase()) || haystack.includes(asset.name.toLowerCase()));
+    const lower = haystack.toLowerCase();
+    const match = assets.find((asset) => lower.includes(asset.id.toLowerCase()) || lower.includes(asset.name.toLowerCase()));
     if (match) return match;
   }
-  return null;
+  const term = normalize(fileName);
+  return assets.find((asset) => normalized.some((h) => h.includes(normalize(asset.id))) && normalize(asset.id).includes(term))
+      || assets.find((asset) => normalize(asset.id) === term || normalize(asset.id).endsWith(term))
+      || null;
 }
 
 async function extractPdfText(url) {

@@ -113,7 +113,7 @@ if (!section || !asset) {
   document.querySelectorAll(".section-link").forEach((link) => {
     const active = link.dataset.section === sectionKey;
     link.classList.toggle("active", active);
-    link.href = `documents.html?section=${encodeURIComponent(link.dataset.section)}&id=${encodeURIComponent(asset.id)}`;
+    link.href = `documents.html?section=${encodeURIComponent(link.dataset.section)}`;
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
@@ -250,7 +250,7 @@ if (!section || !asset) {
     const all = [...tabletFiles, ...uploadedFiles];
     const explicitAsset = params.get("id") && asset;
     const allFiles = explicitAsset ? all.filter((entry) => fileMatchesAsset(entry.name)) : all;
-    if (explicitAsset) document.querySelector("#document-list-subtitle").textContent = `Bestanden voor ${asset.name} (${asset.id}) — ${allFiles.length}`;
+    if (explicitAsset) document.querySelector("#document-list-subtitle").textContent = `Bestanden voor ${asset.name} (${asset.id})`;
     document.querySelector("#document-count").textContent = allFiles.length;
     if (allFiles.length === 0) {
       const empty = document.createElement("div");
