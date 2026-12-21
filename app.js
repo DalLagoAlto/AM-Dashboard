@@ -26,8 +26,10 @@ function filteredAssets() {
   const normalizedQuery = normalize(query);
   return assets.filter((asset) => {
     const haystack = `${asset.name} ${asset.neighborhood} ${asset.id}`.toLocaleLowerCase("nl");
+    const idNorm = normalize(asset.id);
+    const variants = [normalizedQuery, normalizedQuery.replace(/^brug/, "")];
     const matchesText = haystack.includes(query)
-      || (normalizedQuery.length >= 3 && normalize(haystack).includes(normalizedQuery));
+      || variants.some((v) => v.length >= 3 && (normalize(haystack).includes(v) || idNorm.includes(v)));
     return matchesText && (!typeFilter.value || asset.type === typeFilter.value) &&
       (!statusFilter.value || asset.status === statusFilter.value);
   });
