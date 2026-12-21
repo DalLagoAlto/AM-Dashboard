@@ -103,7 +103,7 @@ async function loadUploadedFiles(section) {
   }
 }
 
-if (!section || !asset) {
+if (!section || (assetId && !asset)) {
   document.querySelector(".spec-layout").hidden = true;
   document.querySelector(".heading-actions").replaceChildren();
   document.querySelector("#document-title").textContent = !section ? "Documentcategorie niet gevonden" : "Asset niet gevonden";
@@ -114,7 +114,7 @@ if (!section || !asset) {
   document.title = `${section.title} · ${asset.name} | Amsterdam Assetmanagement`;
   document.querySelector("#document-breadcrumb").textContent = section.title;
   document.querySelector("#document-title").textContent = section.title;
-  document.querySelector("#document-subtitle").textContent = `${asset.name} · ${asset.id} · ${asset.neighborhood}`;
+  document.querySelector("#document-subtitle").textContent = asset ? `${asset.name} · ${asset.id} · ${asset.neighborhood}` : section.description;
   document.querySelector("#document-list-title").textContent = section.title;
   document.querySelector("#document-list-subtitle").textContent = section.description;
   document.querySelector("#pdf-preview").title = `${section.title} voor ${asset.name}`;
@@ -122,7 +122,7 @@ if (!section || !asset) {
   document.querySelectorAll(".section-link").forEach((link) => {
     const active = link.dataset.section === sectionKey;
     link.classList.toggle("active", active);
-    link.href = `documents.html?section=${encodeURIComponent(link.dataset.section)}`;
+    link.href = `documents.html?section=${encodeURIComponent(link.dataset.section)}${assetId ? `&id=${encodeURIComponent(assetId)}` : ""}`;
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
