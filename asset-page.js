@@ -160,6 +160,7 @@ function initializeAssetPage() {
         ifcLoader = new WebIFCLoaderPlugin(viewer, { WebIFC, IfcAPI: ifcAPI, dataSource });
       }
       if (sequence !== loadSequence) return;
+      const isXkt = /\.xkt$/i.test(file.name);
       showStatus("IFC-bestand laden...");
       const objectUrl = URL.createObjectURL(file);
       fileBuffers.set(objectUrl, fileData);
