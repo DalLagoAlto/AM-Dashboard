@@ -2,7 +2,6 @@ const assets = window.ASSETS;
 const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
 let viewer;
 let ifcLoader;
-let xktLoader;
 let ifcAPI;
 let webIFC;
 let currentModel;
@@ -45,12 +44,6 @@ function initializeAssetPage() {
   document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"]').forEach((link) => {
     link.href = `specifications.html?id=${encodeURIComponent(asset.id)}`;
   });
-  document.querySelectorAll('.sidebar .nav-link[href^="documents.html"]').forEach((link) => {
-    link.search = `?section=${new URLSearchParams(link.search).get("section") || ""}&id=${encodeURIComponent(asset.id)}`;
-  });
-  document.querySelectorAll('.workspace-nav a[href^="documents.html"]').forEach((link) => {
-    link.search = `?section=${new URLSearchParams(link.search).get("section") || ""}&id=${encodeURIComponent(asset.id)}`;
-  });
   document.querySelectorAll('a[href^="sensors.html"]').forEach((link) => {
     link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
   });
@@ -74,26 +67,66 @@ function initializeAssetPage() {
     placeholder.hidden = true;
   }
 
-  async function renderIfcMaterials(fileData) {
-    const panel = document.querySelector("#materials-panel");
-    const tableContainer = document.querySelector("#materials-table");
-    const count = document.querySelector("#materials-count");
-    try {
-      const materials = await import("./materials.js");
-      const modelID = ifcAPI.OpenModel(new Uint8Array(fileData));
-      const result = materials.extractIfcMaterials(ifcAPI, modelID, webIFC);
-      ifcAPI.CloseModel(modelID);
-      if (!result.rows.length) {
-        panel.hidden = true;
-        return;
-      }
-      count.textContent = `${result.rows.length} regels`;
-      materials.renderMaterialsTable(tableContainer, result);
-      panel.hidden = false;
-    } catch (error) {
-      console.error("Materialen uit IFC lezen mislukt:", error);
-      panel.hidden = true;
+  const IFOPSH_VERSION = "0.9.1+a963c38";
+
+  let ifcWorker = null;
+  function extractModel(fileData, onProgress) {
+    if (!ifcWorker) {
+      ifcWorker = new Worker(new URL("./ifc-worker.js", import.meta.url));
     }
+    return new Promise((resolve, reject) => {
+      const handler = (event) => {
+        const msg = event.data;
+        if (msg.type === "progress") onProgress(msg.message);
+        else if (msg.type === "done") { ifcWorker.removeEventListener("message", handler); resolve(msg); }
+        else if (msg.type === "error") { ifcWorker.removeEventListener("message", handler); reject(new Error(msg.message)); }
+      };
+      ifcWorker.addEventListener("message", handler);
+      ifcWorker.postMessage({ fileData }, [fileData]);
+    });
+  }
+
+  let pyodide = null;
+  let three = null;
+  let scene, camera, renderer, controls, modelGroup;
+  let loadSequence = 0;
+
+  async function ensureThree(canvas) {
+    if (three) return three;
+    three = await import("three");
+    const { OrbitControls } = await import("three/examples/jsm/controls/OrbitControls.js");
+    renderer = new three.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    scene = new three.Scene();
+    scene.background = new three.Color(0xf5f7f8);
+    camera = new three.PerspectiveCamera(50, 1, 0.01, 10000);
+    camera.position.set(10, 10, 10);
+    controls = new OrbitControls(camera, renderer.domElement);
+    scene.add(new three.HemisphereLight(0xffffff, 0x8899aa, 1.2));
+    const dir = new three.DirectionalLight(0xffffff, 1.0);
+    dir.position.set(20, 40, 20);
+    scene.add(dir);
+    modelGroup = new three.Group();
+    scene.add(modelGroup);
+    const resize = () => {
+      const frame = canvas.parentElement;
+      renderer.setSize(frame.clientWidth, frame.clientHeight, false);
+      camera.aspect = frame.clientWidth / Math.max(frame.clientHeight, 1);
+      camera.updateProjectionMatrix();
+    };
+    new ResizeObserver(resize).observe(canvas.parentElement);
+    resize();
+    const loop = () => {
+      requestAnimationFrame(loop);
+      controls.update();
+      renderer.render(scene, camera);
+    };
+    loop();
+    return three;
+  }
+
+  function statusColor(status) {
+    return { good: 0x48a88b, attention: 0xe0a23f, critical: 0xd76761, unknown: 0x89949b }[status] || 0x89949b;
   }
 
   input.addEventListener("change", async (event) => {
@@ -104,17 +137,15 @@ function initializeAssetPage() {
     try {
       fileData = await file.arrayBuffer();
     } catch {
-      try {
-        fileData = await new Response(file).arrayBuffer();
-      } catch { /* val door naar melding hieronder */ }
+      try { fileData = await new Response(file).arrayBuffer(); } catch { /* melding hieronder */ }
     }
     input.value = "";
     if (!fileData || fileData.byteLength === 0) {
-      showStatus("Het bestand kon niet worden gelezen. Kopieer het bestand eerst naar de interne opslag van de tablet (bijv. via de bestanden-app) en probeer het opnieuw.", true);
+      showStatus("Het bestand kon niet worden gelesen. Kies het bestand opnieuw.", true);
       return;
     }
-    if (!/\.(ifc|ifczip)$/i.test(file.name)) {
-      showStatus("Kies een IFC- of IFCZIP-bestand.", true);
+    if (!/\.(ifc|ifczip|zip)$/i.test(file.name)) {
+      showStatus("Kies een IFC- of IFCZIP-bestand (.ifc / .ifczip / .zip).", true);
       return;
     }
     const canvas = document.querySelector("#ifc-canvas");
@@ -122,83 +153,160 @@ function initializeAssetPage() {
       showStatus("Deze browser ondersteunt WebGL niet; het 3D-model kan niet worden weergegeven.", true);
       return;
     }
-
     fitButton.disabled = true;
     placeholder.hidden = true;
     loading.hidden = false;
     loading.classList.remove("error");
-    showStatus("IFC-bestand laden...");
-
     try {
-      if (!viewer) {
-        const [{ Viewer, WebIFCLoaderPlugin, XKTLoaderPlugin }, WebIFC, wasmModule] = await Promise.all([
-          import("@xeokit/xeokit-sdk"),
-          import("web-ifc"),
-          import("web-ifc/web-ifc.wasm?url")
-        ]);
-        const wasmUrl = wasmModule.default;
-        viewer = new Viewer({ canvasId: "ifc-canvas" });
-        webIFC = WebIFC;
-        const dataSource = {
-          getIFC(src, ok, error) {
-            const buffer = fileBuffers.get(src);
-            if (buffer) ok(buffer);
-            else error("IFC-bestand niet gevonden in het geheugen.");
-          },
-          getXKT(src, ok, error) {
-            const buffer = fileBuffers.get(src);
-            if (buffer) ok(buffer);
-            else error("Bestand niet gevonden in het geheugen.");
-          }
-        };
-        xktLoader = new XKTLoaderPlugin(viewer, { dataSource });
-        ifcAPI = new webIFC.IfcAPI();
-        ifcAPI.SetWasmPath(wasmUrl.slice(0, wasmUrl.lastIndexOf("/") + 1));
-        showStatus("IFC-parser initialiseren...");
-        await ifcAPI.Init();
-        if (sequence !== loadSequence) return;
-        ifcLoader = new WebIFCLoaderPlugin(viewer, { WebIFC, IfcAPI: ifcAPI, dataSource });
-      }
+      showStatus("3D-omgeving opzetten (Three.js)...");
       if (sequence !== loadSequence) return;
-      const isXkt = /\.xkt$/i.test(file.name);
-      showStatus("IFC-bestand laden...");
-      const objectUrl = URL.createObjectURL(file);
-      fileBuffers.set(objectUrl, fileData);
-      const loader = isXkt ? xktLoader : ifcLoader;
-      const model = loader.load({
-        id: `model-${sequence}`,
-        src: objectUrl,
-        ...(isXkt ? {} : { excludeTypes: ["IfcSpace"] })
-      });
-      model.on("loaded", () => {
-        const data = fileBuffers.get(objectUrl);
-        fileBuffers.delete(objectUrl);
-        URL.revokeObjectURL(objectUrl);
-        if (sequence !== loadSequence) return;
-        currentModel = model;
-        viewer.cameraFlight.flyTo({ aabb: model.aabb, duration: 0.5 });
-        modelInfo.textContent = `${file.name} · ${model.numObjects.toLocaleString("nl-NL")} objecten`;
-        fitButton.disabled = false;
-        hideStatus();
-        if (!isXkt && ifcAPI && webIFC && data) {
-          void renderIfcMaterials(data);
-        }
-      });
-      model.on("error", (message) => {
-        fileBuffers.delete(objectUrl);
-        URL.revokeObjectURL(objectUrl);
-        if (sequence !== loadSequence) return;
-        const text = message instanceof Error ? message.message : typeof message === "string" && message ? message : "onbekende fout";
-        showStatus(`Het IFC-bestand kon niet worden geladen: ${text}`, true);
-      });
+      const T = await ensureThree(canvas);
+      showStatus("IfcOpenShell WASM laden (kan even duren)...");
+      if (sequence !== loadSequence) return;
+      const result = await extractModel(fileData, showStatus);
+      const parts = result.parts || [];
+      if (sequence !== loadSequence) return;
+      if (!parts.length) {
+        const detail = result.errors?.length ? ` Eerste fout: ${result.errors[0]}` : "";
+        throw new Error(`Geen geometrie gevonden (schema: ${result.schema || "?"}, ${result.errorCount || 0} productfouten).${detail}`);
+      }
+      modelGroup.clear();
+      const material = new T.MeshStandardMaterial({ color: statusColor(asset.status), roughness: 0.8, metalness: 0.05 });
+      let objectCount = 0;
+      const box = new T.Box3();
+      for (const part of parts) {
+        if (!part.verts.length || !part.faces.length) continue;
+        const geometry = new T.BufferGeometry();
+        geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(part.verts), 3));
+        geometry.setIndex(new T.BufferAttribute(new Uint32Array(part.faces), 1));
+        geometry.computeVertexNormals();
+        const mesh = new T.Mesh(geometry, material);
+        mesh.userData.name = part.name;
+        mesh.userData.type = part.type;
+        mesh.userData.globalId = part.globalId;
+        modelGroup.add(mesh);
+        geometry.computeBoundingBox();
+        box.union(geometry.boundingBox);
+        objectCount++;
+      }
+      if (!objectCount) throw new Error("Geen geometrie gevonden in het IFC-bestand.");
+      const center = box.getCenter(new T.Vector3());
+      const size = box.getSize(new T.Vector3()).length() || 1;
+      camera.position.set(center.x + size, center.y + size * 0.6, center.z + size);
+      controls.target.copy(center);
+      controls.update();
+      setupControls(T, parts);
+      renderMaterials(result.materials || [], file.name);
+      modelInfo.textContent = `${file.name} · ${objectCount.toLocaleString("nl-NL")} objecten · IfcOpenShell ${IFOPSH_VERSION}`;
+      fitButton.disabled = false;
+      hideStatus();
     } catch (error) {
       console.error("IFC model kon niet worden geladen:", error);
       showStatus(`Het IFC-bestand kon niet worden geladen: ${error instanceof Error ? error.message : String(error)}`, true);
     }
   });
 
+  const toolbar = document.querySelector("#viewer-toolbar");
+  const clipToggle = document.querySelector("#clip-toggle");
+  const clipSlider = document.querySelector("#clip-slider");
+  const isolateSelect = document.querySelector("#isolate-select");
+  const measureToggle = document.querySelector("#measure-toggle");
+  const edgesToggle = document.querySelector("#edges-toggle");
+  const propsPanel = document.querySelector("#viewer-props");
+  let clipPlane = null;
+  let measureMode = false;
+  let measurePoints = [];
+  let raycaster = null;
+
+  function renderMaterials(materials, fileName) {
+    if (!materials.length) return;
+    localStorage.setItem("ifc-materials-paspoort", JSON.stringify({
+      file: fileName,
+      when: new Date().toISOString(),
+      rows: materials
+    }));
+  }
+
+  function setupControls(T, parts) {
+    toolbar.hidden = false;
+    raycaster = new T.Raycaster();
+    const types = [...new Set(parts.map((p) => p.type))].sort();
+    for (const type of types) {
+      const option = document.createElement("option");
+      option.value = type;
+      option.textContent = `${type} (${parts.filter((p) => p.type === type).length})`;
+      isolateSelect.append(option);
+    }
+    const box = new T.Box3().setFromObject(modelGroup);
+    clipPlane = new T.Plane(new T.Vector3(-1, 0, 0), 0);
+    const size = box.getSize(new T.Vector3());
+    const center = box.getCenter(new T.Vector3());
+    clipSlider.oninput = () => {
+      if (!clipPlane) return;
+      const t = Number(clipSlider.value) / 100;
+      clipPlane.constant = center.x + size.x * (0.5 - t);
+      renderer.clippingPlanes = clipToggle.classList.contains("active") ? [clipPlane] : [];
+    };
+    clipToggle.addEventListener("click", () => {
+      clipToggle.classList.toggle("active");
+      renderer.localClippingEnabled = clipToggle.classList.contains("active");
+      renderer.clippingPlanes = renderer.localClippingEnabled ? [clipPlane] : [];
+      clipSlider.oninput();
+    });
+    isolateSelect.addEventListener("change", () => {
+      const type = isolateSelect.value;
+      modelGroup.children.forEach((mesh) => {
+        mesh.visible = !type || mesh.userData.type === type;
+      });
+    });
+    measureToggle.addEventListener("click", () => {
+      measureMode = !measureMode;
+      measureToggle.classList.toggle("active", measureMode);
+      measurePoints = [];
+      if (!measureMode) propsPanel.hidden = true;
+    });
+    edgesToggle.addEventListener("click", () => {
+      const active = edgesToggle.classList.toggle("active");
+      modelGroup.children.forEach((mesh) => {
+        if (!mesh.userData.edges) {
+          mesh.userData.edges = new T.LineSegments(new T.EdgesGeometry(mesh.geometry), new T.LineBasicMaterial({ color: 0x222222 }));
+          mesh.add(mesh.userData.edges);
+        }
+        mesh.userData.edges.visible = active;
+      });
+    });
+    renderer.domElement.addEventListener("click", (event) => {
+      if (!raycaster || !modelGroup.children.length) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const pointer = new T.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(modelGroup.children.filter((m) => m.visible), false);
+      if (!hits.length) return;
+      const mesh = hits[0].object;
+      if (measureMode) {
+        measurePoints.push(hits[0].point);
+        if (measurePoints.length === 2) {
+          const dist = measurePoints[0].distanceTo(measurePoints[1]);
+          propsPanel.hidden = false;
+          propsPanel.innerHTML = `<strong>Afstand:</strong> ${dist.toFixed(2)} m`;
+          measurePoints = [];
+        }
+        return;
+      }
+      propsPanel.hidden = false;
+      propsPanel.innerHTML = `<strong>${mesh.userData.name || "object"}</strong><br>Type: ${mesh.userData.type || "?"}<br>GlobalId: ${mesh.userData.globalId || "?"}`;
+    });
+  }
+
   fitButton.addEventListener("click", () => {
-    if (viewer && currentModel) viewer.cameraFlight.flyTo({ aabb: currentModel.aabb, duration: 0.5 });
+    if (!modelGroup || !three || !camera || !controls) return;
+    const box = new three.Box3().setFromObject(modelGroup);
+    if (box.isEmpty()) return;
+    const center = box.getCenter(new three.Vector3());
+    const size = box.getSize(new three.Vector3()).length() || 1;
+    camera.position.set(center.x + size, center.y + size * 0.6, center.z + size);
+    controls.target.copy(center);
+    controls.update();
   });
 }
 

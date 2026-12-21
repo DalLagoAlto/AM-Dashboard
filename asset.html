@@ -27,7 +27,6 @@
           <a class="nav-link" href="documents.html?section=hoeveelhedenstaten&amp;id="><span aria-hidden="true">▤</span> Materialen paspoort</a>
           <a class="nav-link" href="documents.html?section=materiaalonderzoek&amp;id="><span aria-hidden="true">⌕</span> Materiaalonderzoek</a>
           <a class="nav-link" href="documents.html?section=inspectierapporten&amp;id="><span aria-hidden="true">☷</span> Inspectierapporten</a>
-          <a class="nav-link" href="documents.html?section=tekeningen&amp;id="><span aria-hidden="true">✎</span> Tekeningen</a>
           <a class="nav-link" href="documents.html?section=afgegevenvergunningen&amp;id="><span aria-hidden="true">▧</span> Afgegeven Vergunningen</a>
           <a class="nav-link" href="vergunningen-check.html"><span aria-hidden="true">↗</span> Vergunningen Check</a>
           <a class="nav-link" href="sensors.html?id="><span aria-hidden="true">⌁</span> Sensordata</a>
@@ -57,21 +56,29 @@
           <div><span>Status</span><strong id="asset-status"></strong></div>
         </section>
         <section class="panel viewer-panel">
-          <div class="panel-heading viewer-heading"><div><h2>3D-model</h2><p>IFC / STEP-model lokaal laden en in de browser bekijken</p></div>
-            <div class="viewer-actions"><label class="primary-button file-button">Kies IFC-bestand<input id="ifc-file" type="file" accept=".ifc,.ifczip,application/zip,application/octet-stream,*/*"></label><button class="subtle-button" id="fit-model" disabled>Passend in beeld</button></div>
+          <div class="panel-heading viewer-heading"><div><h2>3D-model</h2><p>IFC-model lokaal laden en in de browser bekijken</p></div>
+            <div class="viewer-actions"><label class="primary-button file-button">Kies IFC-bestand<input id="ifc-file" type="file" accept=".ifc,.ifczip,.zip,application/zip,application/octet-stream,*/*"></label><button class="subtle-button" id="fit-model" disabled>Passend in beeld</button></div>
+            <div class="viewer-toolbar" id="viewer-toolbar" hidden>
+              <button class="subtle-button" id="clip-toggle" title="Clipping-vlak aan/uit">✂ Clipping</button>
+              <input type="range" id="clip-slider" min="0" max="100" value="50" title="Clipping-positie">
+              <select id="isolate-select" title="Isoleer IFC-type"><option value="">Alle types</option></select>
+              <button class="subtle-button" id="measure-toggle" title="Afstand meten (twee keer klikken)">📏 Meten</button>
+              <button class="subtle-button" id="edges-toggle" title="Kanten/weergave wisselen">◱ Randen</button>
+            </div>
           </div>
           <div class="viewer-frame">
             <canvas id="ifc-canvas" aria-label="3D IFC-modelweergave"></canvas>
             <div class="viewer-placeholder" id="viewer-placeholder"><span class="viewer-cube" aria-hidden="true">◇</span><strong>Nog geen model geladen</strong><span>Selecteer een IFC-bestand om de 3D-weergave te starten.</span></div>
+            <div class="viewer-props" id="viewer-props" hidden></div>
             <div class="viewer-loading" id="viewer-loading" hidden><span class="spinner"></span><span id="viewer-status">Model voorbereiden...</span></div>
           </div>
-          <div class="viewer-foot"><span id="model-info">De geometrie wordt lokaal in je browser verwerkt.</span><span>WebIFC · WebGL</span></div>
+          <div class="viewer-foot"><span id="model-info">De geometrie wordt lokaal in je browser verwerkt.</span><span>three.js · IfcOpenShell WASM</span></div>
         </section>
         <section class="panel materials-panel" id="materials-panel" hidden>
           <div class="panel-heading"><div><h2>Materialen paspoort</h2><p>Automatisch uitgelezen uit het IFC-model (NL-SfB / IMBOR, materiaal, hoeveelheid)</p></div><span class="materials-count" id="materials-count"></span></div>
           <div class="materials-table-wrap" id="materials-table"></div>
         </section>
-        <p class="license-note">3D-weergave met <a href="https://github.com/IfcOpenShell/IfcOpenShell" target="_blank" rel="noreferrer">IfcOpenShell</a> (WebIFC), open source onder LGPL. WebGL-ondersteuning is vereist.</p>
+        <p class="license-note">3D-weergave met <a href="https://github.com/IfcOpenShell/IfcOpenShell" target="_blank" rel="noreferrer">IfcOpenShell</a> (C++ → WebAssembly via pyodide) en <a href="https://threejs.org" target="_blank" rel="noreferrer">three.js</a>. WebGL-ondersteuning is vereist.</p>
         <footer class="footer"><span>Modelbestanden worden niet naar een server geüpload.</span><span>Amsterdam Assetmanagement <i></i> Prototype</span></footer>
       </main>
     </div>
