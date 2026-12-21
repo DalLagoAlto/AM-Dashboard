@@ -241,7 +241,7 @@ if (!section || (assetId && !asset)) {
       preview.hidden = true;
       emptyPreview.hidden = false;
       emptyPreview.querySelector("strong").textContent = "Bestand geselecteerd";
-      emptyPreview.querySelector("small").textContent = "Download het bestand om het op je tablet te openen.";
+      emptyPreview.querySelector("small").textContent = "Download het bestand om te openen.";
       openLink.download = entry.name;
       openLink.target = "_self";
       openLink.textContent = "Download bestand ↓";
@@ -268,8 +268,8 @@ if (!section || (assetId && !asset)) {
       const empty = document.createElement("div");
       empty.className = "empty-documents";
       empty.innerHTML = spreadsheetOnly
-        ? "<span aria-hidden=\"true\">▧</span><strong>Nog geen Excel-bestanden</strong><small>Voeg een .xlsx-bestand toe of koppel de tabletmap.</small>"
-        : "<span aria-hidden=\"true\">▧</span><strong>Nog geen documenten</strong><small>Voeg een bestand toe of koppel de tabletmap.</small>";
+        ? "<span aria-hidden=\"true\">▧</span><strong>Nog geen Excel-bestanden</strong><small>Voeg een .xlsx-bestand toe of koppel de map.</small>"
+        : "<span aria-hidden=\"true\">▧</span><strong>Nog geen documenten</strong><small>Voeg een bestand toe of koppel de map.</small>";
       list.append(empty);
       return;
     }
