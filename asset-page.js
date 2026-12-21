@@ -148,7 +148,7 @@ function initializeAssetPage() {
           getXKT(src, ok, error) {
             const buffer = fileBuffers.get(src);
             if (buffer) ok(buffer);
-            else error("XKT-bestand niet gevonden in het geheugen.");
+            else error("Bestand niet gevonden in het geheugen.");
           }
         };
         xktLoader = new XKTLoaderPlugin(viewer, { dataSource });
@@ -160,8 +160,7 @@ function initializeAssetPage() {
         ifcLoader = new WebIFCLoaderPlugin(viewer, { WebIFC, IfcAPI: ifcAPI, dataSource });
       }
       if (sequence !== loadSequence) return;
-      const isXkt = /\.xkt$/i.test(file.name);
-      showStatus(`${isXkt ? "XKT" : "IFC"}-bestand laden...`);
+      showStatus("IFC-bestand laden...");
       const objectUrl = URL.createObjectURL(file);
       fileBuffers.set(objectUrl, fileData);
       const loader = isXkt ? xktLoader : ifcLoader;
