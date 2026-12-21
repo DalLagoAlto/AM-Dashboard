@@ -17,10 +17,17 @@ function populateTypes() {
   });
 }
 
+function normalize(value) {
+  return String(value || "").toLocaleLowerCase("nl").replace(/[^a-z0-9]/g, "");
+}
+
 function filteredAssets() {
   const query = searchInput.value.trim().toLocaleLowerCase("nl");
+  const normalizedQuery = normalize(query);
   return assets.filter((asset) => {
-    const matchesText = `${asset.name} ${asset.neighborhood} ${asset.id}`.toLocaleLowerCase("nl").includes(query);
+    const haystack = `${asset.name} ${asset.neighborhood} ${asset.id}`.toLocaleLowerCase("nl");
+    const matchesText = haystack.includes(query)
+      || (normalizedQuery.length >= 3 && normalize(haystack).includes(normalizedQuery));
     return matchesText && (!typeFilter.value || asset.type === typeFilter.value) &&
       (!statusFilter.value || asset.status === statusFilter.value);
   });
