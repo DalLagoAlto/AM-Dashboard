@@ -114,7 +114,7 @@ function initializeAssetPage() {
       return;
     }
     if (!/\.(ifc|ifczip|xkt|step|stp)$/i.test(file.name)) {
-      showStatus("Kies een IFC-, IFCZIP-, XKT-, STEP- of STP-bestand.", true);
+      showStatus("Kies een IFC- of IFCZIP-bestand.", true);
       return;
     }
     const canvas = document.querySelector("#ifc-canvas");
