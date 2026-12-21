@@ -355,9 +355,7 @@ if (!section || (assetId && !asset)) {
     } catch (error) {
       tabletFiles = [];
       localFolderStatus.className = "local-folder-status error";
-      localFolderStatus.textContent = error instanceof Error
-        ? `${error.message} Gezocht in /storage/emulated/0/Documents/Brug content.`
-        : "De tabletmap kon niet worden gelezen.";
+      localFolderStatus.textContent = error instanceof Error ? error.message : "De lokale map kon niet worden gelezen.";
     } finally {
       refreshLocalFiles.disabled = false;
       renderFiles();
