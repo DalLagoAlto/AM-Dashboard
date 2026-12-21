@@ -113,7 +113,7 @@ function initializeAssetPage() {
       showStatus("Het bestand kon niet worden gelezen. Kopieer het bestand eerst naar de interne opslag van de tablet (bijv. via de bestanden-app) en probeer het opnieuw.", true);
       return;
     }
-    if (!/\.(ifc|ifczip|xkt|step|stp)$/i.test(file.name)) {
+    if (!/\.(ifc|ifczip)$/i.test(file.name)) {
       showStatus("Kies een IFC- of IFCZIP-bestand.", true);
       return;
     }
