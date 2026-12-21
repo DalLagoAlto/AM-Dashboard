@@ -126,6 +126,9 @@ if (!section || (assetId && !asset)) {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+  document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"], .workspace-nav a[href^="specifications.html"]').forEach((link) => {
+    link.search = `?id=${encodeURIComponent(assetId)}`;
+  });
   document.querySelectorAll('.sidebar .nav-link[href^="asset.html"]').forEach((link) => {
     link.href = `asset.html?id=${encodeURIComponent(asset.id)}`;
   });
