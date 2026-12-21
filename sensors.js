@@ -4,6 +4,10 @@ const assets = window.ASSETS;
 const params = new URLSearchParams(location.search);
 const assetId = params.get("id") || assets[0].id;
 const asset = assets.find((item) => item.id === assetId);
+document.querySelectorAll('.sidebar .nav-link[href^="documents.html"], .workspace-nav a[href^="documents.html"], .section-link[href^="documents.html"]').forEach((link) => {
+  const section = new URLSearchParams(link.search).get("section") || "";
+  link.search = `?section=${encodeURIComponent(section)}&id=${encodeURIComponent(asset.id)}`;
+});
 
 if (asset) {
   document.title = `Sensordata · ${asset.name} | Amsterdam Assetmanagement`;

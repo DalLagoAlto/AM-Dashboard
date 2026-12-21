@@ -27,6 +27,7 @@
           <a class="nav-link" href="documents.html?section=hoeveelhedenstaten&amp;id="><span aria-hidden="true">▤</span> Materialen paspoort</a>
           <a class="nav-link" href="documents.html?section=materiaalonderzoek&amp;id="><span aria-hidden="true">⌕</span> Materiaalonderzoek</a>
           <a class="nav-link" href="documents.html?section=inspectierapporten&amp;id="><span aria-hidden="true">☷</span> Inspectierapporten</a>
+          <a class="nav-link" href="documents.html?section=tekeningen&amp;id="><span aria-hidden="true">✎</span> Tekeningen</a>
           <a class="nav-link" href="documents.html?section=afgegevenvergunningen&amp;id="><span aria-hidden="true">▧</span> Afgegeven Vergunningen</a>
           <a class="nav-link" href="vergunningen-check.html"><span aria-hidden="true">↗</span> Vergunningen Check</a>
           <a class="nav-link" href="sensors.html?id="><span aria-hidden="true">⌁</span> Sensordata</a>
@@ -57,11 +58,11 @@
         </section>
         <section class="panel viewer-panel">
           <div class="panel-heading viewer-heading"><div><h2>3D-model</h2><p>IFC / STEP-model lokaal laden en in de browser bekijken</p></div>
-            <div class="viewer-actions"><label class="primary-button file-button">Kies IFC/XKT-bestand<input id="ifc-file" type="file" accept=".ifc,.ifczip,.xkt,.step,.stp,application/zip,application/octet-stream,*/*"></label><button class="subtle-button" id="fit-model" disabled>Passend in beeld</button></div>
+            <div class="viewer-actions"><label class="primary-button file-button">Kies IFC-bestand<input id="ifc-file" type="file" accept=".ifc,.ifczip,application/zip,application/octet-stream,*/*"></label><button class="subtle-button" id="fit-model" disabled>Passend in beeld</button></div>
           </div>
           <div class="viewer-frame">
             <canvas id="ifc-canvas" aria-label="3D IFC-modelweergave"></canvas>
-            <div class="viewer-placeholder" id="viewer-placeholder"><span class="viewer-cube" aria-hidden="true">◇</span><strong>Nog geen model geladen</strong><span>Selecteer een IFC- of XKT-bestand om de 3D-weergave te starten.</span></div>
+            <div class="viewer-placeholder" id="viewer-placeholder"><span class="viewer-cube" aria-hidden="true">◇</span><strong>Nog geen model geladen</strong><span>Selecteer een IFC-bestand om de 3D-weergave te starten.</span></div>
             <div class="viewer-loading" id="viewer-loading" hidden><span class="spinner"></span><span id="viewer-status">Model voorbereiden...</span></div>
           </div>
           <div class="viewer-foot"><span id="model-info">De geometrie wordt lokaal in je browser verwerkt.</span><span>xeokit · WebGL</span></div>

@@ -2,8 +2,10 @@ const assets = window.ASSETS;
 const files = [];
 
 function initializeSpecificationsPage() {
-const assetId = new URLSearchParams(location.search).get("id") || assets[0].id;
-const asset = assets.find((item) => item.id === assetId);
+const assetId = new URLSearchParams(location.search).get("id") || "";
+const asset = assetId
+  ? assets.find((item) => item.id === assetId) || assets.find((item) => item.id.replace(/\D/g, "") === assetId.replace(/\D/g, ""))
+  : null;
 if (!asset) {
   document.title = "Asset niet gevonden | Amsterdam Assetmanagement";
   document.querySelector("#spec-title").textContent = "Asset niet gevonden";
@@ -26,6 +28,27 @@ document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"]').for
 document.querySelectorAll('a[href^="sensors.html"]').forEach((link) => {
   link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
 });
+document.querySelectorAll('.sidebar .nav-link[href^="documents.html"], .workspace-nav a[href^="documents.html"], .section-link[href^="documents.html"]').forEach((link) => {
+  const section = new URLSearchParams(link.search).get("section") || "";
+  link.search = `?section=${encodeURIComponent(section)}&id=${encodeURIComponent(asset.id)}`;
+});
+
+async function loadLocalFiles() {
+  if (!asset) return;
+  try {
+    const response = await fetch("/api/local-documents?section=specificatie", { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok) return;
+    const idDigits = asset.id.replace(/\D/g, "");
+    for (const file of result.files || []) {
+      const lower = file.name.toLowerCase();
+      if (lower.includes(asset.id.toLowerCase()) || (idDigits.length >= 3 && lower.includes(idDigits)) || lower.includes(asset.name.toLowerCase())) {
+        files.push({ id: crypto.randomUUID(), file: { name: file.name, size: file.size }, url: `/api/local-documents?section=specificatie&file=${encodeURIComponent(file.name)}`, source: "local" });
+      }
+    }
+    renderFiles();
+  } catch { /* map niet bereikbaar */ }
+}
 
 const input = document.querySelector("#pdf-files");
 const list = document.querySelector("#document-list");
@@ -91,6 +114,7 @@ input.addEventListener("change", () => {
   input.value = "";
   renderFiles();
 });
+loadLocalFiles();
 }
 
 initializeSpecificationsPage();
