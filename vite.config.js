@@ -1,7 +1,15 @@
 import { defineConfig } from "vite";
 import { lstat, readdir, readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
+function readDocumentsRootFile() {
+  try {
+    return readFileSync(path.resolve(".documents-root"), "utf8").trim();
+  } catch {
+    return "";
+  }
+}
 const documentsRoot = path.resolve(
   process.env.AM_DOCUMENTS_DIR || "/storage/emulated/0/Documents/Brug content"
 );
@@ -12,7 +20,9 @@ const documentSections = {
   hoeveelhedenstaten: ["hoeveelhedenstaten", "hoeveelheden staten", "hoeveelheidsstaten", "hoeveelheden", "hoeveelheidsstaat"],
   materiaalonderzoek: ["materiaalonderzoek", "materiaal onderzoeken", "materiaalonderzoeken"],
   inspectierapporten: ["inspectierapporten", "inspectierapport", "inspectiegegevens", "inspecties"],
-  afgegevenvergunningen: ["afgegeven vergunningen", "afgegeven vergunning", "vergunningen"]
+  afgegevenvergunningen: ["afgegeven vergunningen", "afgegeven vergunning", "vergunningen"],
+  tekeningen: ["tekeningen", "tekening", "drawings"],
+  specificatie: ["specificaties", "specificatie", "specs"]
 };
 const documentMimeTypes = {
   ".pdf": "application/pdf",

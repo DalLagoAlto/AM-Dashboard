@@ -23,6 +23,14 @@ const sections = {
     title: "Inspectierapporten",
     description: "Inspectieverslagen en bijbehorende PDF-bijlagen."
   },
+  tekeningen: {
+    title: "Tekeningen",
+    description: "Tekeningen en revisietekeningen per brug."
+  },
+  specificatie: {
+    title: "Specificaties",
+    description: "Technische specificaties per brug."
+  },
   afgegevenvergunningen: {
     title: "Afgegeven Vergunningen",
     description: "Historische vergunningen en bijbehorende foto's."
@@ -32,9 +40,10 @@ const sections = {
 const params = new URLSearchParams(location.search);
 const sectionKey = params.get("section");
 const section = sections[sectionKey];
-const assetId = params.get("id") || window.ASSETS[0].id;
-const asset = window.ASSETS.find((item) => item.id === assetId)
-  || window.ASSETS.find((item) => item.id.replace(/\D/g, "") === assetId.replace(/\D/g, ""));
+const assetId = params.get("id") || "";
+const asset = assetId ? window.ASSETS.find((item) => item.id === assetId)
+  || window.ASSETS.find((item) => item.id.replace(/\D/g, "") === assetId.replace(/\D/g, ""))
+  : null;
 let uploadedFiles = [];
 let tabletFiles = [];
 const spreadsheetOnly = sectionKey === "hoeveelhedenstaten";
