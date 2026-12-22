@@ -25,14 +25,16 @@ In Termux on Android, run `termux-setup-storage` once and grant storage permissi
 - `sensors.html?id=BR-001` — eight sensor placeholders and the locally stored, approved deck-expansion alarm threshold.
 - `vergunningen-check.html` — STRUCK platform link (set `VITE_STRUCK_PLATFORM_URL` in an untracked `.env.local`, zie `.env.example`; only HTTPS links are accepted).
 
-The map uses Leaflet and OpenStreetMap tiles. The IFC viewer uses [xeokit-sdk](https://github.com/xeokit/xeokit-sdk) with its WebIFC loader (`web-ifc.wasm`), rendered with WebGL, so it works in any browser with WebGL support (no WebGPU required), including Firefox and most Android Chrome builds. xeokit-sdk is open source under AGPL-3.0.
+The map uses Leaflet and OpenStreetMap tiles. The IFC viewer uses ifcOpenShell, rendered with WebGL, so it works in any browser with WebGL support (no WebGPU required), including Firefox and most Android Chrome builds. ifcOpenShell is open source under AGPL-3.0.
 
 On a Termux development server, document pages read files directly from `/storage/emulated/0/Documents/Brug content`. Create one subfolder per category (for example `Bestekken`, `Inspectierapporten`, `Hoeveelhedenstaten`, `Materiaal onderzoek`, `Garantie bepalingen`, `Meldingen`, and `Afgegeven Vergunningen`); files inside each category folder are listed automatically, including files in nested subfolders up to three levels deep (shown with their relative path). The dashboard refreshes that category when opened or when **Ververs tabletmap** is pressed. Quantity statement folders, now labelled **Materialen paspoort**, expose `.xlsx` files only. The issued-permit category accepts PDFs and common image formats. The local-file API is available only to requests originating on the tablet itself; it is not included in the static production build or GitHub Pages deployment.
+
+On Windows windows powershell can be used.
 
 Sensor fields are empty until a sensor source is connected. The overview alarm will blink only when a finite deck-expansion reading is supplied and an approved threshold has been set; no demo measurement or threshold is invented. The threshold is stored locally in the browser.
 
 ## Data and limitations
 
-`assets.js` contains illustrative sample records and approximate coordinates only. These are not official municipal inspection data and must not be used for maintenance or safety decisions. Replace `window.ASSETS` with an approved Amsterdam data source before operational use. Records include `id`, `name`, `type`, `neighborhood`, `inspection`, `condition` (1-5 or unknown), `status` (`good`, `attention`, `critical`, or `unknown`), map coordinates, and `note`. Berlagebrug (brug 0423) is listed with unknown condition and inspection status until verified data is added.
+`assets.js` contains illustrative sample records and approximate coordinates only. These are not official municipal inspection data and must not be used for maintenance or safety decisions. Replace `window.ASSETS` with an approved Amsterdam data source before operational use. Records include `id`, `name`, `type`, `neighborhood`, `inspection`, `condition` (1-5 or unknown), `status` (`good`, `attention`, `critical`, or `unknown`), map coordinates, and `note`. Berlagebrug (brug 0423) is listed with unknown condition and inspection status until verified data is added. So is NEN2767-4 is in place these conditions are to be renamed to 1, 2, 3, 4, 5 and 6
 
 No sample IFC model or asset PDF is supplied. Uploading files to the viewer opens them locally in the browser; it does not persist or upload them to a server.
