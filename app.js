@@ -4,7 +4,7 @@ const assets = window.ASSETS;
 const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
 const rows = document.querySelector("#asset-rows");
 const markers = document.querySelector("#map-markers");
-const searchInput = document.querySelector("#search-input");
+const searchInput = document.querySelector("#asset-search-input");
 const typeFilter = document.querySelector("#type-filter");
 const statusFilter = document.querySelector("#status-filter");
 
