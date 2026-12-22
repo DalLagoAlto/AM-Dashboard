@@ -154,6 +154,9 @@ function render() {
   renderMarkers(items);
 }
 
+searchInput.addEventListener("input", render);
+typeFilter.addEventListener("change", render);
+statusFilter.addEventListener("change", render);
 document.querySelector("#reset-filters").addEventListener("click", () => {
   searchInput.value = "";
   typeFilter.value = "";
