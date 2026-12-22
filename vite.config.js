@@ -11,7 +11,9 @@ function readDocumentsRootFile() {
   }
 }
 const documentsRoot = path.resolve(
-  process.env.AM_DOCUMENTS_DIR || "/storage/emulated/0/Documents/Brug content"
+  process.env.AM_DOCUMENTS_DIR
+    || readDocumentsRootFile()
+    || (process.platform === "win32" ? "D:\\Documenten\\Ruud\\Brug content" : "/storage/emulated/0/Documents/Brug content")
 );
 const documentSections = {
   bestekken: ["bestekken", "bestek", "contractstukken"],
