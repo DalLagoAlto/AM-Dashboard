@@ -363,7 +363,6 @@ if (!section || (assetId && !asset)) {
     input.value = "";
     renderFiles();
   renderIfcMaterials();
-  document.querySelector("#ifc-materials-download")?.addEventListener("click", downloadIfcMaterials);
   });
 
   async function loadTabletFiles() {
@@ -391,6 +390,7 @@ if (!section || (assetId && !asset)) {
   }
 
   refreshLocalFiles.addEventListener("click", loadTabletFiles);
+  document.querySelector("#ifc-materials-download")?.addEventListener("click", downloadIfcMaterials);
   renderFiles();
   renderIfcMaterials();
   loadUploadedFiles(sectionKey).then((stored) => {
