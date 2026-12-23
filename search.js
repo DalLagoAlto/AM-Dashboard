@@ -170,9 +170,16 @@ function renderLocalResults(matches, query) {
   }
 }
 
+function detectSection(query) {
+  const q = query.toLowerCase();
+  return SEARCH_SECTIONS.find((section) => q.includes(section.replace(/\s/g, "")) || q.includes(section));
+}
+
 async function aiSearch(query) {
+  const section = detectSection(query);
   const docsWithText = [];
   for (const doc of documents) {
+    if (section && doc.section !== section) continue;
     const text = await getDocumentText(doc);
     if (text) docsWithText.push({ name: doc.name, section: doc.section, text: text.slice(0, MAX_TEXT_LENGTH) });
   }
