@@ -348,6 +348,7 @@ if (!section || (assetId && !asset)) {
     }
     input.value = "";
     renderFiles();
+  renderIfcMaterials();
   });
 
   async function loadTabletFiles() {
@@ -370,14 +371,17 @@ if (!section || (assetId && !asset)) {
     } finally {
       refreshLocalFiles.disabled = false;
       renderFiles();
+  renderIfcMaterials();
     }
   }
 
   refreshLocalFiles.addEventListener("click", loadTabletFiles);
   renderFiles();
+  renderIfcMaterials();
   loadUploadedFiles(sectionKey).then((stored) => {
     uploadedFiles = stored;
     renderFiles();
+  renderIfcMaterials();
   });
   window.addEventListener("pageshow", loadTabletFiles);
 }
