@@ -346,4 +346,4 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 .materials-table th, .materials-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
 .materials-table thead th { color: var(--muted); font-weight: 600; }
 
-.button.small { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+.button.small { padding: 0.25rem 0.6rem; font: 700 12px Manrope, sans-serif; }
