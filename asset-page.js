@@ -195,8 +195,8 @@ function initializeAssetPage() {
       controls.target.copy(center);
       controls.update();
       setupControls(T, parts);
-      renderMaterials(result.materials || [], file.name);
-      modelInfo.textContent = `${file.name} · ${objectCount.toLocaleString("nl-NL")} objecten · IfcOpenShell ${IFOPSH_VERSION}`;
+      renderMaterials(result.materials || [], fileName);
+      modelInfo.textContent = `${fileName} · ${objectCount.toLocaleString("nl-NL")} objecten · IfcOpenShell ${IFOPSH_VERSION}`;
       fitButton.disabled = false;
       hideStatus();
     } catch (error) {
