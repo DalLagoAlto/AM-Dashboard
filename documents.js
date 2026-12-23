@@ -270,6 +270,20 @@ if (!section || (assetId && !asset)) {
     panel.hidden = false;
   }
 
+  function downloadIfcMaterials() {
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem("ifc-materials-paspoort") || "null"); } catch { data = null; }
+    if (!data || !data.rows?.length) return;
+    const headers = ["Onderdeel", "Code", "Materiaal", "Hoeveelheid", "Eenheid"];
+    const csv = [headers, ...data.rows.map((r) => [r.onderdeel, r.code, r.materiaal, r.hoeveelheid, r.eenheid].map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(";"))].join("\n");
+    const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `materialen-paspoort-${data.file.replace(/\.[^.]+$/, "")}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
   function renderFiles() {
     list.replaceChildren();
     const all = [...tabletFiles, ...uploadedFiles];
@@ -349,6 +363,7 @@ if (!section || (assetId && !asset)) {
     input.value = "";
     renderFiles();
   renderIfcMaterials();
+  document.querySelector("#ifc-materials-download")?.addEventListener("click", downloadIfcMaterials);
   });
 
   async function loadTabletFiles() {
