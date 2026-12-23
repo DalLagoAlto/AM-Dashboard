@@ -74,6 +74,56 @@ function initializeAssetPage() {
   const IFOPSH_VERSION = "0.9.1+a963c38";
 
   let ifcWorker = null;
+  const IFC_DB = "am-ifc-cache";
+  const IFC_STORE = "models";
+
+  function idbOpen() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(IFC_DB, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(IFC_STORE, { keyPath: "key" });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function cacheGet(key) {
+    try {
+      const db = await idbOpen();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(IFC_STORE, "readonly").objectStore(IFC_STORE).get(key);
+        tx.onsuccess = () => resolve(tx.result?.value || null);
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch { return null; }
+  }
+
+  async function cacheSet(key, value) {
+    try {
+      const db = await idbOpen();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IFC_STORE, "readwrite").objectStore(IFC_STORE).put({ key, value });
+        tx.onsuccess = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch { /* cache is best-effort */ }
+  }
+
+  function ifcCacheKey(fileName, fileData) {
+    return `${fileName}|${fileData.byteLength}`;
+  }
+
+  async function extractModelCached(fileName, fileData, onProgress) {
+    const key = ifcCacheKey(fileName, fileData);
+    const cached = await cacheGet(key);
+    if (cached) {
+      onProgress("Model uit cache geladen (IFC ongewijzigd)");
+      return cached;
+    }
+    const result = await extractModel(fileData, onProgress);
+    await cacheSet(key, result);
+    return result;
+  }
+
   function extractModel(fileData, onProgress) {
     if (!ifcWorker) {
       ifcWorker = new Worker(new URL("./ifc-worker.js", import.meta.url));
@@ -170,7 +220,7 @@ function initializeAssetPage() {
       const T = await ensureThree(canvas);
       showStatus("IfcOpenShell WASM laden (kan even duren)...");
       if (sequence !== loadSequence) return;
-      const result = await extractModel(fileData, showStatus);
+      const result = await extractModelCached(fileName, fileData, showStatus);
       const parts = result.parts || [];
       if (sequence !== loadSequence) return;
       if (!parts.length) {
