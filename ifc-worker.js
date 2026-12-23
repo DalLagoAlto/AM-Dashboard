@@ -64,7 +64,8 @@ for p in f.by_type("IfcProduct"):
     try:
         sh = k.create_shape(p)
         g = sh.geometry
-        out.append({"name": str(p.Name or p.GlobalId), "globalId": str(p.GlobalId), "type": p.is_a(), "verts": list(g.verts), "faces": list(g.faces), "color": product_color(p)})
+        mats = material_names(p)
+        out.append({"name": str(p.Name or p.GlobalId), "globalId": str(p.GlobalId), "type": p.is_a(), "verts": list(g.verts), "faces": list(g.faces), "color": product_color(p), "material": " / ".join(mats)})
     except Exception as e:
         errors.append(str(p.GlobalId) + ": " + str(e))
 json.dumps({"schema": str(f.schema), "parts": out, "materials": materials, "errorCount": len(errors), "errors": errors[:5]})

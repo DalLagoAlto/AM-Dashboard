@@ -130,6 +130,17 @@ function initializeAssetPage() {
     return three;
   }
 
+  function materialColor(name) {
+    const n = name.toLowerCase();
+    if (n.includes("metselwerk") || n.includes("baksteen") || n.includes("brick")) return 0xa8442e;
+    if (n.includes("beton") || n.includes("concrete")) return 0x9aa0a6;
+    if (n.includes("staal") || n.includes("steel")) return 0x5b7fa6;
+    if (n.includes("hout") || n.includes("timber") || n.includes("wood")) return 0xb98a4e;
+    if (n.includes("asfalt")) return 0x3c3f43;
+    if (n.includes("glas") || n.includes("glass")) return 0x9fd8e8;
+    return statusColor(asset.status);
+  }
+
   function statusColor(status) {
     return { good: 0x48a88b, attention: 0xe0a23f, critical: 0xd76761, unknown: 0x89949b }[status] || 0x89949b;
   }
@@ -178,7 +189,7 @@ function initializeAssetPage() {
         geometry.computeVertexNormals();
         const mat = Array.isArray(part.color) && part.color.length === 3
           ? new T.MeshStandardMaterial({ color: new T.Color(part.color[0], part.color[1], part.color[2]), roughness: 0.8, metalness: 0.05 })
-          : fallbackMaterial;
+          : new T.MeshStandardMaterial({ color: materialColor(part.material || ""), roughness: 0.8, metalness: 0.05 });
         const mesh = new T.Mesh(geometry, mat);
         mesh.userData.name = part.name;
         mesh.userData.type = part.type;
