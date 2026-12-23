@@ -1,6 +1,6 @@
 // Gedeelde materialenpaspoort-logica: xlsx renderen en materialen uit IFC halen.
 // Kolomdefinitie is hier aan te passen: voeg aliases toe aan de kolommen.
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 
 export const MATERIAL_COLUMNS = [
   { key: "onderdeel", label: "Onderdeel", aliases: ["onderdeel", "element", "naam", "name", "object", "objectnaam", "description", "beschrijving"] },
@@ -14,10 +14,14 @@ function normalizeHeader(header) {
   return String(header || "").toLowerCase().trim().replace(/[^a-z0-9-]/g, "");
 }
 
-export function mapXlsxToColumns(arrayBuffer) {
-  const workbook = XLSX.read(arrayBuffer, { type: "array" });
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+export async function mapXlsxToColumns(arrayBuffer) {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(arrayBuffer);
+  const sheet = workbook.worksheets[0];
+  const aoa = [];
+  sheet.eachRow({ includeEmpty: true }, (row) => {
+    aoa.push(row.values.slice(1));
+  });
   if (!aoa.length) return { rows: [], columns: [] };
   const headerRow = aoa[0].map(normalizeHeader);
   const columns = headerRow.map((header, index) => {
