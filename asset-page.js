@@ -134,22 +134,13 @@ function initializeAssetPage() {
     return { good: 0x48a88b, attention: 0xe0a23f, critical: 0xd76761, unknown: 0x89949b }[status] || 0x89949b;
   }
 
-  input.addEventListener("change", async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  async function loadIfcBuffer(fileName, fileData) {
     const sequence = ++loadSequence;
-    let fileData = null;
-    try {
-      fileData = await file.arrayBuffer();
-    } catch {
-      try { fileData = await new Response(file).arrayBuffer(); } catch { /* melding hieronder */ }
-    }
-    input.value = "";
     if (!fileData || fileData.byteLength === 0) {
       showStatus("Het bestand kon niet worden gelesen. Kies het bestand opnieuw.", true);
       return;
     }
-    if (!/\.(ifc|ifczip|zip)$/i.test(file.name)) {
+    if (!/\.(ifc|ifczip|zip)$/i.test(fileName)) {
       showStatus("Kies een IFC- of IFCZIP-bestand (.ifc / .ifczip / .zip).", true);
       return;
     }
@@ -212,7 +203,38 @@ function initializeAssetPage() {
       console.error("IFC model kon niet worden geladen:", error);
       showStatus(`Het IFC-bestand kon niet worden geladen: ${error instanceof Error ? error.message : String(error)}`, true);
     }
+  }
+
+  input.addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    input.value = "";
+    try {
+      await loadIfcBuffer(file.name, await file.arrayBuffer());
+    } catch {
+      try { await loadIfcBuffer(file.name, await new Response(file).arrayBuffer()); } catch { /* melding in load */ }
+    }
   });
+
+  async function autoLoadAssetIfc() {
+    try {
+      const response = await fetch("/api/local-documents?section=" + encodeURIComponent("ifc modellen"), { cache: "no-store" });
+      if (!response.ok) return;
+      const result = await response.json();
+      const digits = asset.id.replace(/\D/g, "");
+      const match = (result.files || []).find((f) => {
+        const n = f.name.toLowerCase();
+        return n.includes(asset.id.toLowerCase()) || (digits.length >= 3 && n.includes(digits)) || n.includes(asset.name.toLowerCase());
+      });
+      if (!match) return;
+      showStatus(`IFC-model van ${asset.name} laden uit map "IFC modellen"...`);
+      const fileResponse = await fetch(match.url);
+      if (!fileResponse.ok) return;
+      await loadIfcBuffer(match.name, await fileResponse.arrayBuffer());
+    } catch { /* geen auto-model */ }
+  }
+
+  autoLoadAssetIfc();
 
   const toolbar = document.querySelector("#viewer-toolbar");
   const clipToggle = document.querySelector("#clip-toggle");
