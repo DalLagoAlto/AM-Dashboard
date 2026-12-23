@@ -200,8 +200,9 @@ function initializeAssetPage() {
         objectCount++;
       }
       if (!objectCount) throw new Error("Geen geometrie gevonden in het IFC-bestand.");
-      const center = box.getCenter(new T.Vector3());
-      const size = box.getSize(new T.Vector3()).length() || 1;
+      const worldBox = new T.Box3().setFromObject(modelGroup);
+      const center = worldBox.getCenter(new T.Vector3());
+      const size = worldBox.getSize(new T.Vector3()).length() || 1;
       camera.position.set(center.x + size, center.y + size * 0.6, center.z + size);
       controls.target.copy(center);
       controls.update();
