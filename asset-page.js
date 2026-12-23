@@ -107,6 +107,7 @@ function initializeAssetPage() {
     dir.position.set(20, 40, 20);
     scene.add(dir);
     modelGroup = new three.Group();
+    modelGroup.rotation.x = -Math.PI / 2;
     scene.add(modelGroup);
     const resize = () => {
       const frame = canvas.parentElement;
@@ -171,7 +172,7 @@ function initializeAssetPage() {
         throw new Error(`Geen geometrie gevonden (schema: ${result.schema || "?"}, ${result.errorCount || 0} productfouten).${detail}`);
       }
       modelGroup.clear();
-      const material = new T.MeshStandardMaterial({ color: statusColor(asset.status), roughness: 0.8, metalness: 0.05 });
+      const fallbackMaterial = new T.MeshStandardMaterial({ color: statusColor(asset.status), roughness: 0.8, metalness: 0.05 });
       let objectCount = 0;
       const box = new T.Box3();
       for (const part of parts) {
@@ -180,7 +181,10 @@ function initializeAssetPage() {
         geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(part.verts), 3));
         geometry.setIndex(new T.BufferAttribute(new Uint32Array(part.faces), 1));
         geometry.computeVertexNormals();
-        const mesh = new T.Mesh(geometry, material);
+        const mat = Array.isArray(part.color) && part.color.length === 3
+          ? new T.MeshStandardMaterial({ color: new T.Color(part.color[0], part.color[1], part.color[2]), roughness: 0.8, metalness: 0.05 })
+          : fallbackMaterial;
+        const mesh = new T.Mesh(geometry, mat);
         mesh.userData.name = part.name;
         mesh.userData.type = part.type;
         mesh.userData.globalId = part.globalId;

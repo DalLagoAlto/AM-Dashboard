@@ -37,6 +37,21 @@ def material_names(p):
             elif m.is_a("IfcMaterialList"):
                 names.extend(str(x.Name) for x in m.Materials if x)
     return names
+def product_color(p):
+    try:
+        for item in getattr(p.Representation, "RepresentationItems", []) or []:
+            for styled in getattr(item, "StyledByItem", []) or []:
+                for style in getattr(styled, "Styles", []) or []:
+                    st = style.Styles[0] if getattr(style, "Styles", None) else None
+                    if st and st.is_a("IfcSurfaceStyle"):
+                        for sub in getattr(st, "Styles", []) or []:
+                            if sub.is_a("IfcSurfaceStyleRendering"):
+                                c = getattr(sub, "SurfaceColour", None)
+                                if c and c.is_a("IfcColourRgb"):
+                                    return [c.Red, c.Green, c.Blue]
+    except Exception:
+        pass
+    return None
 def material_rows(p):
     rows = []
     for mat in material_names(p):
@@ -49,7 +64,7 @@ for p in f.by_type("IfcProduct"):
     try:
         sh = k.create_shape(p)
         g = sh.geometry
-        out.append({"name": str(p.Name or p.GlobalId), "globalId": str(p.GlobalId), "type": p.is_a(), "verts": list(g.verts), "faces": list(g.faces)})
+        out.append({"name": str(p.Name or p.GlobalId), "globalId": str(p.GlobalId), "type": p.is_a(), "verts": list(g.verts), "faces": list(g.faces), "color": product_color(p)})
     except Exception as e:
         errors.append(str(p.GlobalId) + ": " + str(e))
 json.dumps({"schema": str(f.schema), "parts": out, "materials": materials, "errorCount": len(errors), "errors": errors[:5]})
