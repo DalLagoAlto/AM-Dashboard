@@ -89,14 +89,17 @@ async function getDocumentText(doc) {
   try {
     if (lower.endsWith(".pdf")) return await extractPdfText(doc.url);
     if (lower.endsWith(".xlsx")) {
-      const XLSX = await import("xlsx");
+      const ExcelJS = await import("exceljs");
       const response = await fetch(doc.url);
       if (!response.ok) return null;
-      const workbook = XLSX.read(await response.arrayBuffer(), { type: "array" });
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(await response.arrayBuffer());
       const parts = [];
-      for (const sheetName of workbook.SheetNames) {
-        parts.push(XLSX.utils.sheet_to_csv(workbook.Sheets[sheetName]));
-      }
+      workbook.eachSheet((sheet) => {
+        sheet.eachRow({ includeEmpty: false }, (row) => {
+          parts.push(row.values.slice(1).filter((v) => v != null).map((v) => String(v?.text ?? v?.result ?? v)).join(" "));
+        });
+      });
       const text = parts.join("\n").slice(0, MAX_TEXT_LENGTH * 4);
       textCache.set(doc.url, text);
       return text;
