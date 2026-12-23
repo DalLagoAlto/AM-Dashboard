@@ -24,7 +24,8 @@ const documentSections = {
   inspectierapporten: ["inspectierapporten", "inspectierapport", "inspectiegegevens", "inspecties"],
   afgegevenvergunningen: ["afgegeven vergunningen", "afgegeven vergunning", "vergunningen"],
   tekeningen: ["tekeningen", "tekening", "drawings"],
-  specificatie: ["specificaties", "specificatie", "specs"]
+  specificatie: ["specificaties", "specificatie", "specs"],
+  "ifc modellen": ["ifc modellen", "ifc-modellen", "ifc", "3d"]
 };
 const documentMimeTypes = {
   ".pdf": "application/pdf",
