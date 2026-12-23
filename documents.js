@@ -201,7 +201,7 @@ if (!section || (assetId && !asset)) {
     if (!response.ok) throw new Error(`Excel-bestand ophalen mislukt (${response.status}).`);
     const data = await response.arrayBuffer();
     if (sequence !== previewSequence) return;
-    materials.renderMaterialsTable(preview, materials.mapXlsxToColumns(data));
+    materials.renderMaterialsTable(preview, await materials.mapXlsxToColumns(data));
   }
 
   function showDocument(entry) {
