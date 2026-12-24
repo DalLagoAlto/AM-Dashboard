@@ -118,3 +118,16 @@ loadLocalFiles();
 }
 
 initializeSpecificationsPage();
+
+  // generiek: alle nav-links binnen deze pagina krijgen het huidige asset-id mee
+  (() => {
+    const id = new URLSearchParams(location.search).get("id");
+    if (!id) return;
+    document.querySelectorAll('.nav-link[href], .workspace-nav a[href], .section-link[href]').forEach((link) => {
+      if (link.hostname && link.hostname !== location.hostname) return;
+      const url = new URL(link.getAttribute("href"), location.href);
+      if (url.pathname.endsWith("index.html") || url.pathname === "/" || url.pathname === "") return;
+      url.searchParams.set("id", id);
+      link.href = url.pathname + url.search + url.hash;
+    });
+  })();
