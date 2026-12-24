@@ -129,7 +129,7 @@ if (!section || (assetId && !asset)) {
   document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"], .workspace-nav a[href^="specifications.html"]').forEach((link) => {
     link.search = `?id=${encodeURIComponent(assetId)}`;
   });
-  document.querySelectorAll('.sidebar .nav-link[href^="asset.html"]').forEach((link) => {
+  document.querySelectorAll('.sidebar .nav-link[href^="asset.html"], .workspace-nav a[href^="asset.html"]').forEach((link) => {
     link.href = `asset.html?id=${encodeURIComponent(asset.id)}`;
   });
   document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"]').forEach((link) => {
