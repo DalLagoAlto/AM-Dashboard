@@ -311,12 +311,22 @@ function initializeAssetPage() {
     if (!wrap || versions.length < 1) { if (wrap) wrap.hidden = true; return versions; }
     wrap.hidden = false;
     select.replaceChildren();
+    const oldSel = document.querySelector("#compare-old");
+    const newSel = document.querySelector("#compare-new");
+    oldSel.replaceChildren();
+    newSel.replaceChildren();
     versions.forEach((v) => {
-      const opt = document.createElement("option");
-      opt.value = v.url;
-      opt.textContent = v.name;
-      select.append(opt);
+      for (const sel of [select, oldSel, newSel]) {
+        const opt = document.createElement("option");
+        opt.value = v.url;
+        opt.textContent = v.name;
+        sel.append(opt);
+      }
     });
+    if (versions.length >= 2) {
+      oldSel.selectedIndex = 0;
+      newSel.selectedIndex = versions.length - 1;
+    }
     select.addEventListener("change", async () => {
       const f = versions.find((v) => v.url === select.value);
       if (!f) return;
@@ -325,7 +335,8 @@ function initializeAssetPage() {
     });
     document.querySelector("#compare-versions").addEventListener("click", async () => {
       if (versions.length < 2) return;
-      const [older, newer] = versions.slice(-2);
+      const older = versions.find((v) => v.url === oldSel.value) || versions[0];
+      const newer = versions.find((v) => v.url === newSel.value) || versions[versions.length - 1];
       showStatus(`Versies vergelijken: ${older.name} vs ${newer.name}...`);
       const [oldResp, newResp] = await Promise.all([fetch(older.url), fetch(newer.url)]);
       const [oldBuf, newBuf] = await Promise.all([oldResp.arrayBuffer(), newResp.arrayBuffer()]);
