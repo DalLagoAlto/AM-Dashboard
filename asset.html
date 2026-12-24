@@ -58,6 +58,12 @@
         <section class="panel viewer-panel">
           <div class="panel-heading viewer-heading"><div><h2>3D-model</h2><p>IFC-model lokaal laden en in de browser bekijken</p></div>
             <div class="viewer-actions"><label class="primary-button file-button">Kies IFC-bestand<input id="ifc-file" type="file" accept=".ifc,.ifczip,.zip,application/zip,application/octet-stream,*/*"></label><button class="subtle-button" id="fit-model" disabled>Passend in beeld</button></div>
+            <div class="viewer-actions" id="ifc-versions" hidden>
+              <label class="subtle-label" for="version-select">IFC-versies:</label>
+              <select id="version-select" class="subtle-select"></select>
+              <button class="subtle-button" id="compare-versions" type="button">Vergelijk 2 nieuwste</button>
+              <span class="version-info" id="version-info"></span>
+            </div>
             <div class="viewer-toolbar" id="viewer-toolbar" hidden>
               <button class="subtle-button" id="clip-toggle" title="Clipping-vlak aan/uit">✂ Clipping</button>
               <input type="range" id="clip-slider" min="0" max="100" value="50" title="Clipping-positie">
