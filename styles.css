@@ -350,3 +350,6 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 #ifc-versions .subtle-label, #ifc-versions .version-info { font-size: 12px; font-weight: 500; color: #61717d; }
 #ifc-versions .subtle-select { font-size: 12px; padding: 2px 4px; }
 #ifc-versions .subtle-button { font-size: 12px; padding: 2px 8px; }
+
+.viewer-actions.column { flex-direction: column; align-items: flex-start; gap: 4px; }
+.version-row { display: flex; align-items: center; gap: 6px; }
