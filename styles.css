@@ -345,3 +345,8 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 .materials-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .materials-table th, .materials-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
 .materials-table thead th { color: var(--muted); font-weight: 600; }
+
+#ifc-versions { gap: 6px; }
+#ifc-versions .subtle-label, #ifc-versions .version-info { font-size: 12px; font-weight: 500; color: #61717d; }
+#ifc-versions .subtle-select { font-size: 12px; padding: 2px 4px; }
+#ifc-versions .subtle-button { font-size: 12px; padding: 2px 8px; }
