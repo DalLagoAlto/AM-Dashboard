@@ -349,7 +349,7 @@ function initializeAssetPage() {
       document.querySelector("#version-info").textContent =
         `${newer.name}: ${newResult.parts.length} objecten (+${added} nieuw, -${removed} verwijderd t.o.v. ${older.name})`;
       await loadIfcBuffer(newer.name, newBuf, (part) => {
-        if (!oldIds.has(part.globalId)) return 0x48a88b;
+        if (!oldIds.has(part.globalId)) return 0xff2222;
         return null;
       });
     });
