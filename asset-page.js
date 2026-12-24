@@ -315,11 +315,18 @@ function initializeAssetPage() {
     const newSel = document.querySelector("#compare-new");
     oldSel.replaceChildren();
     newSel.replaceChildren();
+    const label = (name) => {
+      const m = name.match(/(\d{8})/);
+      if (!m) return name;
+      const d = m[1];
+      return `${d.slice(6, 8)}-${d.slice(4, 6)}-${d.slice(0, 4)}`;
+    };
     versions.forEach((v) => {
       for (const sel of [select, oldSel, newSel]) {
         const opt = document.createElement("option");
         opt.value = v.url;
-        opt.textContent = v.name;
+        opt.textContent = label(v.name);
+        opt.title = v.name;
         sel.append(opt);
       }
     });
