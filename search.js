@@ -67,7 +67,7 @@ async function extractPdfText(url) {
 }
 
 async function loadDocuments() {
-  status.textContent = "Rapporten laden uit de tabletmap...";
+  status.textContent = "Rapporten laden uit de map...";
   for (const section of SEARCH_SECTIONS) {
     try {
       const response = await fetch(`/api/local-documents?section=${section}`, { cache: "no-store" });
@@ -81,7 +81,7 @@ async function loadDocuments() {
   docCount.textContent = String(documents.length);
   status.textContent = documents.length
     ? `${documents.length} documenten gevonden. Typ een vraag of trefwoord.`
-    : "Geen rapporten gevonden in de tabletmap (Inspectierapporten / Meldingen).";
+    : "Geen rapporten gevonden in de map (Inspectierapporten / Meldingen).";
 }
 
 async function getDocumentText(doc) {
