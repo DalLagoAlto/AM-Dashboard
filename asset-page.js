@@ -355,6 +355,24 @@ function initializeAssetPage() {
       const removed = oldResult.parts.filter((p) => !newIds.has(p.globalId)).length;
       document.querySelector("#version-info").textContent =
         `${newer.name}: ${newResult.parts.length} objecten (+${added} nieuw, -${removed} verwijderd t.o.v. ${older.name})`;
+      const csvBtn = document.querySelector("#compare-csv");
+      csvBtn.hidden = false;
+      csvBtn.onclick = () => {
+        const rows = [["Status", "Naam", "Type", "GlobalId", "Materiaal"]];
+        for (const part of newResult.parts) {
+          if (!oldIds.has(part.globalId)) rows.push(["Nieuw", part.name, part.type, part.globalId, part.material || ""]);
+        }
+        for (const part of oldResult.parts) {
+          if (!newIds.has(part.globalId)) rows.push(["Verwijderd", part.name, part.type, part.globalId, part.material || ""]);
+        }
+        const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(";")).join("\n");
+        const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `ifc-diff-${older.name.replace(/\.[^.]+$/, "")}_vs_${newer.name.replace(/\.[^.]+$/, "")}.csv`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      };
       await loadIfcBuffer(newer.name, newBuf, (part) => {
         if (!oldIds.has(part.globalId)) return 0xff2222;
         return null;
