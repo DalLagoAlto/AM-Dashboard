@@ -119,6 +119,11 @@ if (!section || (assetId && !asset)) {
   document.querySelector("#document-list-subtitle").textContent = section.description;
   document.querySelector("#pdf-preview").title = `${section.title} voor ${asset.name}`;
 
+  document.querySelectorAll('.sidebar .nav-link[href^="documents.html"], .workspace-nav a[href^="documents.html"]').forEach((link) => {
+    const url = new URL(link.getAttribute("href"), location.href);
+    const section = url.searchParams.get("section") || "";
+    link.search = `?section=${encodeURIComponent(section)}${assetId ? `&id=${encodeURIComponent(assetId)}` : ""}`;
+  });
   document.querySelectorAll(".section-link").forEach((link) => {
     const active = link.dataset.section === sectionKey;
     link.classList.toggle("active", active);
