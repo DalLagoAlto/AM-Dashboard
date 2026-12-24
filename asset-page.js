@@ -195,7 +195,7 @@ function initializeAssetPage() {
     return { good: 0x48a88b, attention: 0xe0a23f, critical: 0xd76761, unknown: 0x89949b }[status] || 0x89949b;
   }
 
-  async function loadIfcBuffer(fileName, fileData) {
+  async function loadIfcBuffer(fileName, fileData, partColorFn) {
     const sequence = ++loadSequence;
     if (!fileData || fileData.byteLength === 0) {
       showStatus("Het bestand kon niet worden gelesen. Kies het bestand opnieuw.", true);
@@ -237,9 +237,11 @@ function initializeAssetPage() {
         geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(part.verts), 3));
         geometry.setIndex(new T.BufferAttribute(new Uint32Array(part.faces), 1));
         geometry.computeVertexNormals();
-        const mat = Array.isArray(part.color) && part.color.length === 3
-          ? new T.MeshStandardMaterial({ color: new T.Color(part.color[0], part.color[1], part.color[2]), roughness: 0.8, metalness: 0.05 })
-          : new T.MeshStandardMaterial({ color: materialColor(part.material || ""), roughness: 0.8, metalness: 0.05 });
+        const override = partColorFn ? partColorFn(part) : null;
+        const baseColor = override
+          ?? (Array.isArray(part.color) && part.color.length === 3 ? new T.Color(part.color[0], part.color[1], part.color[2]) : null)
+          ?? materialColor(part.material || "");
+        const mat = new T.MeshStandardMaterial({ color: baseColor, roughness: 0.8, metalness: 0.05 });
         const mesh = new T.Mesh(geometry, mat);
         mesh.userData.name = part.name;
         mesh.userData.type = part.type;
@@ -285,6 +287,109 @@ function initializeAssetPage() {
       const result = await response.json();
       const digits = asset.id.replace(/\D/g, "");
       const match = (result.files || []).find((f) => {
+        const n = f.name.toLowerCase();
+        return n.includes(asset.id.toLowerCase()) || (digits.length >= 3 && n.includes(digits)) || n.includes(asset.name.toLowerCase());
+      });
+      if (!match) return;
+      showStatus(`IFC-model van ${asset.name} laden uit map "IFC modellen"...`);
+      const fileResponse = await fetch(match.url);
+      if (!fileResponse.ok) return;
+      await loadIfcBuffer(match.name, await fileResponse.arrayBuffer());
+    } catch { /* geen auto-model */ }
+  }
+
+  function listIfcVersions(files) {
+    const digits = asset.id.replace(/\D/g, "");
+    const versions = files
+      .filter((f) => {
+        const n = f.name.toLowerCase();
+        return n.endsWith(".ifc") && (n.includes(asset.id.toLowerCase()) || (digits.length >= 3 && n.includes(digits)));
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const wrap = document.querySelector("#ifc-versions");
+    const select = document.querySelector("#version-select");
+    if (!wrap || versions.length < 1) { if (wrap) wrap.hidden = true; return versions; }
+    wrap.hidden = false;
+    select.replaceChildren();
+    const oldSel = document.querySelector("#compare-old");
+    const newSel = document.querySelector("#compare-new");
+    oldSel.replaceChildren();
+    newSel.replaceChildren();
+    const label = (name) => {
+      const m = name.match(/(\d{8})/);
+      if (!m) return name;
+      const d = m[1];
+      return `${d.slice(6, 8)}-${d.slice(4, 6)}-${d.slice(0, 4)}`;
+    };
+    versions.forEach((v) => {
+      for (const sel of [select, oldSel, newSel]) {
+        const opt = document.createElement("option");
+        opt.value = v.url;
+        opt.textContent = label(v.name);
+        opt.title = v.name;
+        sel.append(opt);
+      }
+    });
+    if (versions.length >= 2) {
+      oldSel.selectedIndex = 0;
+      newSel.selectedIndex = versions.length - 1;
+    }
+    select.addEventListener("change", async () => {
+      const f = versions.find((v) => v.url === select.value);
+      if (!f) return;
+      const resp = await fetch(f.url);
+      if (resp.ok) await loadIfcBuffer(f.name, await resp.arrayBuffer());
+    });
+    document.querySelector("#compare-versions").addEventListener("click", async () => {
+      if (versions.length < 2) return;
+      const older = versions.find((v) => v.url === oldSel.value) || versions[0];
+      const newer = versions.find((v) => v.url === newSel.value) || versions[versions.length - 1];
+      showStatus(`Versies vergelijken: ${older.name} vs ${newer.name}...`);
+      const [oldResp, newResp] = await Promise.all([fetch(older.url), fetch(newer.url)]);
+      const [oldBuf, newBuf] = await Promise.all([oldResp.arrayBuffer(), newResp.arrayBuffer()]);
+      const oldResult = await extractModelCached(older.name, oldBuf, () => {});
+      const newResult = await extractModelCached(newer.name, newBuf, showStatus);
+      const oldIds = new Set((oldResult.parts || []).map((p) => p.globalId));
+      const newIds = new Set((newResult.parts || []).map((p) => p.globalId));
+      const added = newResult.parts.filter((p) => !oldIds.has(p.globalId)).length;
+      const removed = oldResult.parts.filter((p) => !newIds.has(p.globalId)).length;
+      document.querySelector("#version-info").textContent =
+        `${newer.name}: ${newResult.parts.length} objecten (+${added} nieuw, -${removed} verwijderd t.o.v. ${older.name})`;
+      const csvBtn = document.querySelector("#compare-csv");
+      csvBtn.hidden = false;
+      csvBtn.onclick = () => {
+        const rows = [["Status", "Naam", "Type", "GlobalId", "Materiaal"]];
+        for (const part of newResult.parts) {
+          if (!oldIds.has(part.globalId)) rows.push(["Nieuw", part.name, part.type, part.globalId, part.material || ""]);
+        }
+        for (const part of oldResult.parts) {
+          if (!newIds.has(part.globalId)) rows.push(["Verwijderd", part.name, part.type, part.globalId, part.material || ""]);
+        }
+        const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(";")).join("\n");
+        const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `ifc-diff-${older.name.replace(/\.[^.]+$/, "")}_vs_${newer.name.replace(/\.[^.]+$/, "")}.csv`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      };
+      await loadIfcBuffer(newer.name, newBuf, (part) => {
+        if (!oldIds.has(part.globalId)) return 0xff2222;
+        return null;
+      });
+    });
+    return versions;
+  }
+
+  async function autoLoadAssetIfc() {
+    let versions = [];
+    try {
+      const response = await fetch("/api/local-documents?section=" + encodeURIComponent("ifc modellen"), { cache: "no-store" });
+      if (!response.ok) return;
+      const result = await response.json();
+      const digits = asset.id.replace(/\D/g, "");
+      versions = listIfcVersions(result.files || []);
+      const match = versions.find((f) => {
         const n = f.name.toLowerCase();
         return n.includes(asset.id.toLowerCase()) || (digits.length >= 3 && n.includes(digits)) || n.includes(asset.name.toLowerCase());
       });
