@@ -90,7 +90,17 @@ async function loadBag() {
   } catch { /* 3dBAG niet bereikbaar */ }
 }
 let bagTimer = null;
-map.on("moveend", () => { clearTimeout(bagTimer); bagTimer = setTimeout(loadBag, 400); });
+let lastBbox = "";
+map.on("moveend", () => {
+  clearTimeout(bagTimer);
+  bagTimer = setTimeout(() => {
+    const b = map.getBounds();
+    const key = `${b.getWest().toFixed(5)},${b.getSouth().toFixed(5)},${b.getEast().toFixed(5)},${b.getNorth().toFixed(5)}`;
+    if (key === lastBbox) return;
+    lastBbox = key;
+    loadBag();
+  }, 400);
+});
 
 const markerNodes = [];
 function renderMarkers() {
