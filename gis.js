@@ -17,6 +17,41 @@ const tileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.pn
 tileLayer.on("tileerror", () => { tileWarning.hidden = false; });
 tileLayer.addTo(map);
 
+// AHN terreinhoogte (hillshade) als achtergrond
+const ahnLayer = L.tileLayer.wms("https://service.pdok.nl/hwh/ahn/wms/v1_0", {
+  layers: "hillshade",
+  format: "image/png",
+  transparent: true,
+  opacity: 0.55,
+  attribution: "AHN &copy; PDOK"
+});
+
+// 3dBAG LOD2.2 gebouwen, lichtgrijs
+const BAG_WFS = "https://api.3dbag.nl/wfs";
+let bagLayer = L.layerGroup();
+async function loadBag() {
+  try {
+    const b = map.getBounds();
+    const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()},EPSG:4326`;
+    const url = `${BAG_WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=pand_lod22&outputFormat=application/json&srsName=EPSG:4326&bbox=${bbox}`;
+    const resp = await fetch(url);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    bagLayer.clearLayers();
+    L.geoJSON(data, {
+      style: { color: "#b9c2c9", weight: 1, fillColor: "#d8dde2", fillOpacity: 0.9 }
+    }).addTo(bagLayer);
+  } catch { /* 3dBAG niet bereikbaar */ }
+}
+
+const overlays = {
+  "AHN terreinhoogte": ahnLayer,
+  "3dBAG gebouwen (LOD2.2)": bagLayer
+};
+L.control.layers({ "OpenStreetMap": tileLayer }, overlays, { collapsed: false }).addTo(map);
+map.on("moveend", () => loadBag());
+loadBag();
+
 for (const type of [...new Set(assets.map((asset) => asset.type))].sort()) {
   const option = document.createElement("option");
   option.value = type;
