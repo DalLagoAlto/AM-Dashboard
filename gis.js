@@ -11,37 +11,7 @@ const count = document.querySelector("#gis-result-count");
 
 const map = new maplibregl.Map({
   container: "gis-map",
-  style: {
-    version: 8,
-    sources: {
-      osm: {
-        type: "raster",
-        tiles: ["https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"],
-        tileSize: 256,
-        attribution: '&copy; OpenStreetMap &copy; <a href="https://carto.com/">CARTO</a>'
-      },
-      bag: { type: "geojson", data: { type: "FeatureCollection", features: [] } }
-    },
-    layers: [
-      { id: "osm", type: "raster", source: "osm" },
-      {
-        id: "bag-buildings",
-        type: "fill-extrusion",
-        source: "bag",
-        paint: {
-          "fill-extrusion-color": "#d8dde2",
-          "fill-extrusion-opacity": 0.9,
-          "fill-extrusion-height": ["coalesce", ["get", "height"], ["get", "b3_hoogte"], 10]
-        }
-      },
-      {
-        id: "bridges",
-        type: "fill",
-        source: "bridges",
-        paint: { "fill-color": ["get", "color"], "fill-opacity": 0.85, "fill-outline-color": "#ffffff" }
-      }
-    ]
-  },
+  style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
   center: [4.9003, 52.3728],
   zoom: 14,
   pitch: 45,
@@ -140,7 +110,24 @@ function renderMarkers() {
 }
 
 map.on("load", () => {
+  map.addSource("bag", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addLayer({
+    id: "bag-buildings",
+    type: "fill-extrusion",
+    source: "bag",
+    paint: {
+      "fill-extrusion-color": "#d8dde2",
+      "fill-extrusion-opacity": 0.9,
+      "fill-extrusion-height": ["coalesce", ["get", "height"], 10]
+    }
+  });
   map.addSource("bridges", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addLayer({
+    id: "bridges",
+    type: "fill",
+    source: "bridges",
+    paint: { "fill-color": ["get", "color"], "fill-opacity": 0.85, "fill-outline-color": "#ffffff" }
+  });
   loadBag();
   renderMarkers();
 });
