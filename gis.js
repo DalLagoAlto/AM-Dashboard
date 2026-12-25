@@ -16,7 +16,7 @@ const map = new maplibregl.Map({
     sources: {
       osm: {
         type: "raster",
-        tiles: ["https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
         tileSize: 256,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       },
@@ -50,8 +50,8 @@ const map = new maplibregl.Map({
 map.addControl(new maplibregl.NavigationControl(), "top-right");
 map.addControl(new maplibregl.ScaleControl(), "bottom-left");
 
-map.on("error", () => {
-  document.querySelector("#tile-warning").hidden = false;
+map.on("error", (e) => {
+  if (e?.error?.type === "tile" || e?.sourceId === "osm") document.querySelector("#tile-warning").hidden = false;
 });
 
 const BAG_API = "https://api.3dbag.nl/collections/pand/items";
