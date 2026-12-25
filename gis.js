@@ -1,4 +1,5 @@
 import maplibregl from "maplibre-gl";
+import proj4 from "proj4";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 const assets = window.ASSETS;
@@ -53,16 +54,34 @@ map.on("error", () => {
   document.querySelector("#tile-warning").hidden = false;
 });
 
-const BAG_WFS = "https://api.3dbag.nl/wfs";
+const BAG_API = "https://api.3dbag.nl/collections/pand/items";
+const rd = proj4("EPSG:4326", "EPSG:28992");
+function cityJsonToGeoJson(data) {
+  const features = [];
+  for (const obj of Object.values(data.features?.[0]?.CityObjects || {})) {
+    const attr = obj.attributes || {};
+    const height = Math.max(3, (attr.b3_h_dak_max ?? 10) - (attr.b3_h_maaiveld ?? 0));
+    for (const geom of obj.geometry || []) {
+      for (const ring of geom.boundaries?.[0] || []) {
+        const coords = ring.map(([x, y]) => rd.forward([x, y]));
+        if (coords.length >= 3) {
+          features.push({ type: "Feature", properties: { height }, geometry: { type: "Polygon", coordinates: [coords] } });
+        }
+      }
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
 async function loadBag() {
   try {
     const b = map.getBounds();
-    const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()},EPSG:4326`;
-    const url = `${BAG_WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=pand_lod22&outputFormat=application/json&srsName=EPSG:4326&bbox=${encodeURIComponent(bbox)}`;
+    const [w, s] = rd.forward([b.getWest(), b.getSouth()]);
+    const [e, n] = rd.forward([b.getEast(), b.getNorth()]);
+    const url = `${BAG_API}?limit=5000&bbox=${w},${s},${e},${n}`;
     const resp = await fetch(url);
     if (!resp.ok) return;
     const data = await resp.json();
-    map.getSource("bag").setData(data);
+    map.getSource("bag").setData(cityJsonToGeoJson(data));
   } catch { /* 3dBAG niet bereikbaar */ }
 }
 map.on("moveend", () => loadBag());
