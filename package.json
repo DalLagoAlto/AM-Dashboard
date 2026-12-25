@@ -9,11 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "leaflet": "^1.9.4",
     "pdfjs-dist": "^6.5.438",
     "proj4": "^2.23.0",
     "three": "^0.187.0",
-    "exceljs": "^4.4.0"
+    "exceljs": "^4.4.0",
+    "maplibre-gl": "^4.7.1"
   },
   "devDependencies": {
     "vite": "^7.3.1"
