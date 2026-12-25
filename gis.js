@@ -76,8 +76,12 @@ function cityJsonToGeoJson(data) {
 async function loadBag() {
   try {
     const b = map.getBounds();
-    const [w, s] = rd.forward([b.getWest(), b.getSouth()]);
-    const [e, n] = rd.forward([b.getEast(), b.getNorth()]);
+    // knippen op Noord-Holland (EPSG:4326)
+    const NH = { w: 4.6, s: 52.2, e: 5.7, n: 53.7 };
+    const west = Math.max(b.getWest(), NH.w), south = Math.max(b.getSouth(), NH.s);
+    const east = Math.min(b.getEast(), NH.e), north = Math.min(b.getNorth(), NH.n);
+    const [w, s] = rd.forward([west, south]);
+    const [e, n] = rd.forward([east, north]);
     const url = `${BAG_API}?limit=5000&bbox=${w},${s},${e},${n}`;
     const resp = await fetch(url);
     if (!resp.ok) return;
