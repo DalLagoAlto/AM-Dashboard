@@ -353,3 +353,5 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 
 .viewer-actions.column { flex-direction: column; align-items: flex-start; gap: 4px; }
 .version-row { display: flex; align-items: center; gap: 6px; }
+
+.pdf-preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
