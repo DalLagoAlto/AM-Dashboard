@@ -89,7 +89,8 @@ async function loadBag() {
     map.getSource("bag").setData(cityJsonToGeoJson(data));
   } catch { /* 3dBAG niet bereikbaar */ }
 }
-map.on("moveend", () => loadBag());
+let bagTimer = null;
+map.on("moveend", () => { clearTimeout(bagTimer); bagTimer = setTimeout(loadBag, 400); });
 
 const markerNodes = [];
 function renderMarkers() {
