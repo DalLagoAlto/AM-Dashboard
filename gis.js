@@ -55,6 +55,7 @@ map.on("error", () => {
 });
 
 const BAG_API = "https://api.3dbag.nl/collections/pand/items";
+proj4.defs("EPSG:28992", "+proj=sterea +lat_0=52.15621555555555 +lon_0=5.38763888888889 +k=0.9999079 +x_0=155000 +y_0=463000 +ellps=bessel +towgs84=565.417,50.3319,465.552,-0.398957,0.343988,-1.8774,4.0725 +units=m +no_defs");
 const rd = proj4("EPSG:4326", "EPSG:28992");
 function cityJsonToGeoJson(data) {
   const features = [];
