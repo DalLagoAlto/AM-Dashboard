@@ -13,8 +13,8 @@ const map = new maplibregl.Map({
   container: "gis-map",
   style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
   center: [4.9003, 52.3728],
-  zoom: 14,
-  pitch: 45,
+  zoom: 16,
+  pitch: 60,
   maxPitch: 80
 });
 map.addControl(new maplibregl.NavigationControl(), "top-right");
@@ -94,13 +94,13 @@ function renderMarkers() {
       });
       const el = document.createElement("div");
       el.style.cssText = `width:12px;height:12px;border-radius:50%;background:${color};border:2px solid #fff;cursor:pointer;`;
-      el.addEventListener("click", () => popup.setLngLat([asset.lng, asset.lat]).addTo(map));
+      el.addEventListener("click", () => { location.href = `asset.html?id=${encodeURIComponent(asset.id)}`; });
       const m = new maplibregl.Marker({ element: el }).setLngLat([asset.lng, asset.lat]).addTo(map);
       markerNodes.push(m);
     } else {
       const el = document.createElement("div");
       el.style.cssText = `width:${asset.status === "critical" ? 18 : 14}px;height:${asset.status === "critical" ? 18 : 14}px;border-radius:50%;background:${color};border:2px solid #fff;cursor:pointer;`;
-      el.addEventListener("click", () => popup.setLngLat([asset.lng, asset.lat]).addTo(map));
+      el.addEventListener("click", () => { location.href = `asset.html?id=${encodeURIComponent(asset.id)}`; });
       const m = new maplibregl.Marker({ element: el }).setLngLat([asset.lng, asset.lat]).addTo(map);
       markerNodes.push(m);
     }
@@ -138,6 +138,10 @@ for (const type of [...new Set(assets.map((asset) => asset.type))].sort()) {
   option.textContent = type;
   typeFilter.append(option);
 }
+
+document.querySelector("#gis-reset").addEventListener("click", () => {
+  map.flyTo({ center: [4.9003, 52.3728], zoom: 16, pitch: 60, bearing: 0 });
+});
 
 typeFilter.addEventListener("change", renderMarkers);
 statusFilter.addEventListener("change", renderMarkers);
