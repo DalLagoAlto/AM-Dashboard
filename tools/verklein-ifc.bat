@@ -13,15 +13,22 @@ echo  IFC-verklein-tool
 echo =====================================================
 
 REM Kies IFC bestand via диалога
-set "PS1=%TEMP%\kies-ifc.ps1"
->"%PS1%" echo $f = New-Object System.Windows.Forms.OpenFileDialog
->>"%PS1%" echo $f.Filter = 'IFC bestanden (*.ifc)|*.ifc'
->>"%PS1%" echo $f.Title = 'Kies IFC model'
->>"%PS1%" echo if ($f.ShowDialog() -eq 'OK') { $f.FileName } else { '' }
-for /f "usebackq delims=" %%I in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%"`) do set "IFC=%%I"
-del "%PS1%" 2>nul
+REM 1) gesleept bestand (%1), 2) dialog, 3) handmatige invoer
+if not "%~1"=="" set "IFC=%~1"
 if not defined IFC (
-  echo FOUT: geen bestand gekozen.
+  set "PS1=%TEMP%\kies-ifc.ps1"
+  >"%PS1%" echo $f = New-Object System.Windows.Forms.OpenFileDialog
+  >>"%PS1%" echo $f.Filter = 'IFC bestanden (*.ifc)|*.ifc'
+  >>"%PS1%" echo $f.Title = 'Kies IFC model'
+  >>"%PS1%" echo if ($f.ShowDialog() -eq 'OK') { $f.FileName } else { '' }
+  for /f "usebackq delims=" %%I in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%" 2^>nul`) do set "IFC=%%I"
+  del "%PS1%" 2>nul
+)
+if not defined IFC (
+  set /p "IFC=Plak hier het volledige pad naar je .ifc bestand: "
+)
+if not defined IFC (
+  echo FOUT: geen bestand opgegeven. Sleep een .ifc op deze bat of kies in het dialog.
   pause
   exit /b 1
 )
