@@ -38,7 +38,7 @@ if not exist "%IFC%" (
   exit /b 1
 )
 
-set "OUT=%USERPROFILE%\Documents\ifc-out"
+set "OUT=%~dp0IFC-Out"
 if not exist "%OUT%" mkdir "%OUT%"
 set "NAME=%~n1"
 
