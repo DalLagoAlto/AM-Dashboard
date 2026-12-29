@@ -12,8 +12,19 @@ echo  IFC-verklein-tool
 echo =====================================================
 
 REM Kies IFC bestand via диалога
-for /f "delims=" %%I in ('powershell -NoProfile -Command "$f=New-Object System.Windows.Forms.OpenFileDialog; $f.Filter='IFC bestanden (*.ifc)|*.ifc'; $f.Title='Kies IFC model'; if($f.ShowDialog()-eq'OK'){$f.FileName}else{exit 1}"') do set "IFC=%%I"
+set "PS1=%TEMP%\kies-ifc.ps1"
+>"%PS1%" echo $f = New-Object System.Windows.Forms.OpenFileDialog
+>>"%PS1%" echo $f.Filter = 'IFC bestanden (*.ifc)|*.ifc'
+>>"%PS1%" echo $f.Title = 'Kies IFC model'
+>>"%PS1%" echo if ($f.ShowDialog() -eq 'OK') { $f.FileName } else { '' }
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%"`) do set "IFC=%%I"
+del "%PS1%" 2>nul
 if not defined IFC exit /b 1
+if not exist "%IFC%" (
+  echo FOUT: bestand niet gevonden: "%IFC%"
+  pause
+  exit /b 1
+)
 
 set "OUT=%~dp0out"
 if not exist "%OUT%" mkdir "%OUT%"
