@@ -2,9 +2,9 @@
 setlocal
 title IFC verkleinen (IfcOpenShell -> glTF -> 3D Tiles)
 
-REM conda env 'ifc' op PATH zetten (als die bestaat)
-if exist "%USERPROFILE%\.conda\envs\ifc\Library\bin\IfcConvert.exe" (
-  set "PATH=%USERPROFILE%\.conda\envs\ifc\Library\bin;%PATH%"
+REM conda env 'ifc' op PATH zetten (beide mogelijke bin-mappen)
+if exist "%USERPROFILE%\.conda\envs\ifc" (
+  set "PATH=%USERPROFILE%\.conda\envs\ifc\Library\bin;%USERPROFILE%\.conda\envs\ifc\Scripts;%USERPROFILE%\.conda\envs\ifc;%PATH%"
 )
 echo =====================================================
 echo  IFC-verklein-tool
@@ -32,7 +32,10 @@ set "NAME=%~n1"
 
 echo.
 echo [1/2] IFC -> glTF met IfcConvert...
-IfcConvert "%IFC%" "%OUT%\%NAME%.glb" --use-world-coords
+where IfcConvert >nul 2>&1
+if errorlevel 1 set "IFCCONVERT=%USERPROFILE%\.conda\envs\ifc\Library\bin\IfcConvert.exe"
+if not defined IFCCONVERT set "IFCCONVERT=IfcConvert"
+"%IFCCONVERT%" "%IFC%" "%OUT%\%NAME%.glb" --use-world-coords
 if errorlevel 1 (
   echo FOUT: IfcConvert niet gevonden. Installeer IfcOpenShell: conda install -c conda-forge ifcopenshell
   pause
