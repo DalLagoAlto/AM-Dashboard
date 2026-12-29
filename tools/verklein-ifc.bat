@@ -1,6 +1,11 @@
 @echo off
 setlocal
 title IFC verkleinen (IfcOpenShell -> glTF -> 3D Tiles)
+
+REM conda env 'ifc' op PATH zetten (als die bestaat)
+if exist "%USERPROFILE%\.conda\envs\ifc\Library\bin\IfcConvert.exe" (
+  set "PATH=%USERPROFILE%\.conda\envs\ifc\Library\bin;%PATH%"
+)
 echo =====================================================
 echo  IFC-verklein-tool
  echo  Kies een .ifc bestand (bijv. 200MB) in het venster.
