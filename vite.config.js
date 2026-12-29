@@ -24,7 +24,7 @@ const documentSections = {
   inspectierapporten: ["inspectierapporten", "inspectierapport", "inspectiegegevens", "inspecties"],
   afgegevenvergunningen: ["afgegeven vergunningen", "afgegeven vergunning", "vergunningen"],
   tekeningen: ["tekeningen", "tekening", "drawings"],
-  satbestanden: ["sat-bestanden", "sat bestanden", "sat"],
+  satbestanden: ["sat-bestanden", "sat bestanden", "sat", "specificaties", "specificatie"],
   "ifc modellen": ["ifc modellen", "ifc-modellen", "ifc", "3d"]
 };
 const documentMimeTypes = {
