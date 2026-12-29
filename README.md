@@ -38,3 +38,23 @@ Sensor fields are empty until a sensor source is connected. The overview alarm w
 `assets.js` contains illustrative sample records and approximate coordinates only. These are not official municipal inspection data and must not be used for maintenance or safety decisions. Replace `window.ASSETS` with an approved Amsterdam data source before operational use. Records include `id`, `name`, `type`, `neighborhood`, `inspection`, `condition` (1-5 or unknown), `status` (`good`, `attention`, `critical`, or `unknown`), map coordinates, and `note`. Berlagebrug (brug 0423) is listed with unknown condition and inspection status until verified data is added. So is NEN2767-4 is in place these conditions are to be renamed to 1, 2, 3, 4, 5 and 6
 
 No sample IFC model or asset PDF is supplied. Uploading files to the viewer opens them locally in the browser; it does not persist or upload them to a server.
+
+## Large IFC models (200MB+) — shrink with 3D Tiles
+
+Big IFC files load slowly in the viewer. Convert them once to a compact 3D Tiles tileset:
+
+1. Install **Miniconda** (conda) from https://docs.conda.io/en/latest/miniconda.html
+2. Create an environment with IfcOpenShell (do NOT install into `base` if you lack write rights there):
+
+```bash
+conda create -n ifc python=3.11 -y
+conda activate ifc
+conda install -c conda-forge ifcopenshell -y
+IfcConvert --version   # verify
+```
+
+3. Use the desktop button `tools/verklein-ifc.bat` (double-click, pick the .ifc). It runs:
+   - `IfcConvert model.ifc model.glb --use-world-coords`
+   - glb → 3D Tiles tileset (`tileset.json`) in `tools/out/`
+
+The viewer then streams only the visible tiles instead of parsing the full IFC.
