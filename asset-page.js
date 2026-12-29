@@ -195,28 +195,8 @@ function initializeAssetPage() {
     return { good: 0x48a88b, attention: 0xe0a23f, critical: 0xd76761, unknown: 0x89949b }[status] || 0x89949b;
   }
 
-  async function tryLoadTileset(fileName, sequence) {
-    const base = fileName.replace(/\.[^.]+$/, "");
-    const tilePath = `${base}_tiles/tileset.json`;
-    try {
-      const resp = await fetch(`/api/local-documents?section=${encodeURIComponent("ifc modellen")}&file=${encodeURIComponent(tilePath)}`, { cache: "no-store" });
-      if (!resp.ok) return false;
-      const three = await ensureThree(document.querySelector("#ifc-canvas"));
-      const { TilesRenderer } = await import("3d-tiles-renderer");
-      if (sequence !== loadSequence) return true;
-      modelGroup.clear();
-      const tiles = new TilesRenderer(resp.url);
-      modelGroup.add(tiles);
-      showStatus(`3D Tiles geladen: ${tilePath}`);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   async function loadIfcBuffer(fileName, fileData, partColorFn) {
     const sequence = ++loadSequence;
-    if (await tryLoadTileset(fileName, sequence)) return;
     if (!fileData || fileData.byteLength === 0) {
       showStatus("Het bestand kon niet worden gelesen. Kies het bestand opnieuw.", true);
       return;
