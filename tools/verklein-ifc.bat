@@ -1,37 +1,39 @@
 @echo off
-setlocal
-title IFC verkleinen (IfcOpenShell -> glTF -> 3D Tiles)
-echo =====================================================
-echo  IFC-verklein-tool
- echo  Kies een .ifc bestand (bijv. 200MB) in het venster.
-echo =====================================================
+setlocal enabledelayedexpansion
+title IFC batch-conversie (IFC-In -> IFC-Out)
 
-REM Kies IFC bestand via диалога
-for /f "delims=" %%I in ('powershell -NoProfile -Command "$f=New-Object System.Windows.Forms.OpenFileDialog; $f.Filter='IFC bestanden (*.ifc)|*.ifc'; $f.Title='Kies IFC model'; if($f.ShowDialog()-eq'OK'){$f.FileName}else{exit 1}"') do set "IFC=%%I"
-if not defined IFC exit /b 1
-
-set "OUT=%~dp0out"
+set "IN=%~dp0IFC-In"
+set "OUT=%~dp0IFC-Out"
+if not exist "%IN%" mkdir "%IN%"
 if not exist "%OUT%" mkdir "%OUT%"
-set "NAME=%~n1"
 
-echo.
-echo [1/2] IFC -> glTF met IfcConvert...
-IfcConvert "%IFC%" "%OUT%\%NAME%.glb" --use-world-coords
-if errorlevel 1 (
-  echo FOUT: IfcConvert niet gevonden. Installeer IfcOpenShell: conda install -c conda-forge ifcopenshell
-  pause
-  exit /b 1
+echo conda env pad: %USERPROFILE%\.conda\envs\ifc
+if exist "%USERPROFILE%\.conda\envs\ifc" (
+  set "PATH=%USERPROFILE%\.conda\envs\ifc\Library\bin;%USERPROFILE%\.conda\envs\ifc\Scripts;%USERPROFILE%\.conda\envs\ifc;%PATH%"
 )
 
-echo [2/2] glTF -> 3D Tiles tileset...
-npx --yes 3d-tiles-tools create-tileset "%OUT%\%NAME%.glb" -o "%OUT%\%NAME%_tiles"
-if errorlevel 1 (
-  echo FOUT bij tileset-conversie.
-  pause
-  exit /b 1
+where IfcConvert >nul 2>&1
+if errorlevel 1 set "IFCCONVERT=%USERPROFILE%\.conda\envs\ifc\Library\bin\IfcConvert.exe"
+if not defined IFCCONVERT set "IFCCONVERT=IfcConvert"
+
+echo.
+echo Gooi .ifc bestanden in: %IN%
+echo Output verschijnt in:   %OUT%
+echo.
+
+for %%F in ("%IN%\*.ifc") do (
+  set "NAME=%%~nF"
+  echo [1/2] !NAME!.ifc -> glTF...
+  "%IFCCONVERT%" "%%F" "%OUT%\!NAME!.glb"
+  if errorlevel 1 (
+    echo FOUT bij !NAME!.ifc
+  ) else (
+    echo [2/2] !NAME!.glb -> 3D Tiles...
+    npx --yes 3d-tiles-tools create-tileset "%OUT%\!NAME!.glb" -o "%OUT%\!NAME!_tiles"
+    if errorlevel 1 (echo FOUT tileset !NAME!) else (echo OK: %OUT%\!NAME!_tiles\tileset.json)
+  )
 )
 
 echo.
-echo KLAAR! Output in: %OUT%\%NAME%_tiles\tileset.json
-echo Gebruik dit tileset in de 3D viewer.
+echo KLAAR! Alles staat in %OUT%
 pause

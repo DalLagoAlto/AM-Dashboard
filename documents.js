@@ -27,6 +27,10 @@ const sections = {
     title: "Tekeningen",
     description: "Tekeningen en revisietekeningen per brug."
   },
+  satbestanden: {
+    title: "SAT-Protocollen",
+    description: "SAT-protocollen per brug."
+  },
   specificatie: {
     title: "Specificaties",
     description: "Technische specificaties per brug."
