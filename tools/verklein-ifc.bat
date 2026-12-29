@@ -3,6 +3,7 @@ setlocal
 title IFC verkleinen (IfcOpenShell -> glTF -> 3D Tiles)
 
 REM conda env 'ifc' op PATH zetten (beide mogelijke bin-mappen)
+echo conda env pad: %USERPROFILE%\.conda\envs\ifc
 if exist "%USERPROFILE%\.conda\envs\ifc" (
   set "PATH=%USERPROFILE%\.conda\envs\ifc\Library\bin;%USERPROFILE%\.conda\envs\ifc\Scripts;%USERPROFILE%\.conda\envs\ifc;%PATH%"
 )
@@ -19,7 +20,11 @@ set "PS1=%TEMP%\kies-ifc.ps1"
 >>"%PS1%" echo if ($f.ShowDialog() -eq 'OK') { $f.FileName } else { '' }
 for /f "usebackq delims=" %%I in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%"`) do set "IFC=%%I"
 del "%PS1%" 2>nul
-if not defined IFC exit /b 1
+if not defined IFC (
+  echo FOUT: geen bestand gekozen.
+  pause
+  exit /b 1
+)
 if not exist "%IFC%" (
   echo FOUT: bestand niet gevonden: "%IFC%"
   pause
