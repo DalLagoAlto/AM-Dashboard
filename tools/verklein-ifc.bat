@@ -47,9 +47,17 @@ echo [1/2] IFC -> glTF met IfcConvert...
 where IfcConvert >nul 2>&1
 if errorlevel 1 set "IFCCONVERT=%USERPROFILE%\.conda\envs\ifc\Library\bin\IfcConvert.exe"
 if not defined IFCCONVERT set "IFCCONVERT=IfcConvert"
-"%IFCCONVERT%" "%IFC%" "%OUT%\%NAME%.glb" --use-world-coords
+echo commando: "%IFCCONVERT%" "%IFC%" "%OUT%\%NAME%.glb"
+"%IFCCONVERT%" "%IFC%" "%OUT%\%NAME%.glb"
+echo exit-code: %errorlevel%
+if not exist "%OUT%\%NAME%.glb" (
+  echo FOUT: geen glb aangemaakt. Probeer zonder --use-world-coords? of check IfcConvert versie.
+  pause
+  exit /b 1
+)
+for %%A in ("%OUT%\%NAME%.glb") do echo glb grootte: %%~zA bytes
 if errorlevel 1 (
-  echo FOUT: IfcConvert niet gevonden. Installeer IfcOpenShell: conda install -c conda-forge ifcopenshell
+  echo FOUT: IfcConvert gaf een fout.
   pause
   exit /b 1
 )
