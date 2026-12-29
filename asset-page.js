@@ -149,7 +149,17 @@ function initializeAssetPage() {
     if (three) return three;
     three = await import("three");
     const { OrbitControls } = await import("three/examples/jsm/controls/OrbitControls.js");
-    renderer = new three.WebGLRenderer({ canvas, antialias: true });
+    if (navigator.gpu) {
+      try {
+        const { WebGPURenderer } = await import("three/webgpu");
+        renderer = new WebGPURenderer({ canvas, antialias: true });
+        await renderer.init();
+      } catch {
+        renderer = new three.WebGLRenderer({ canvas, antialias: true });
+      }
+    } else {
+      renderer = new three.WebGLRenderer({ canvas, antialias: true });
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     scene = new three.Scene();
     scene.background = new three.Color(0xf5f7f8);
