@@ -2,6 +2,7 @@ import { getDeckExpansionAlarm } from "./sensor-state.js";
 
 const assets = window.ASSETS;
 const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
+const statusEn = (st) => ({ goed: "good", aandacht: "attention", kritiek: "critical", onbekend: "unknown" }[st] || st);
 const rows = document.querySelector("#asset-rows");
 const markers = document.querySelector("#map-markers");
 const searchInput = document.querySelector("#asset-search-input");
@@ -31,7 +32,7 @@ function filteredAssets() {
     const matchesText = haystack.includes(query)
       || variants.some((v) => v.length >= 3 && (normalize(haystack).includes(v) || idNorm.includes(v)));
     return matchesText && (!typeFilter.value || asset.type === typeFilter.value) &&
-      (!statusFilter.value || asset.status === statusFilter.value);
+      (!statusFilter.value || statusEn(asset.status) === statusFilter.value);
   });
 }
 
@@ -53,7 +54,7 @@ function renderTable(items) {
       <td>${asset.neighborhood}</td>
       <td><span class="condition-score">${asset.condition === null ? "—" : asset.condition}<small>${asset.condition === null ? "" : " / 5"}</small></span></td>
       <td>${asset.inspection}</td>
-      <td><span class="status-badge ${asset.status}"><i></i>${statusNames[asset.status]}</span></td>
+      <td><span class="status-badge ${statusEn(asset.status)}"><i></i>${statusNames[statusEn(asset.status)]}</span></td>
       <td><a class="row-action" href="asset.html?id=${encodeURIComponent(asset.id)}" aria-label="Bekijk ${asset.name}">→</a></td>`;
     row.addEventListener("click", () => selectAsset(asset.id));
     row.addEventListener("keydown", (event) => {
@@ -86,20 +87,20 @@ function renderMarkers(items) {
   items.forEach((asset) => {
     const marker = document.createElement("button");
     marker.type = "button";
-    marker.className = `map-marker ${asset.status}`;
+    marker.className = `map-marker ${statusEn(asset.status)}`;
     const { x, y } = mapPosition(asset);
     marker.style.left = `${x}%`;
     marker.style.top = `${y}%`;
     marker.dataset.assetId = asset.id;
-    marker.setAttribute("aria-label", `${asset.name}: ${statusNames[asset.status]}`);
-    marker.title = `${asset.name} · ${statusNames[asset.status]}`;
+    marker.setAttribute("aria-label", `${asset.name}: ${statusNames[statusEn(asset.status)]}`);
+    marker.title = `${asset.name} · ${statusNames[statusEn(asset.status)]}`;
     marker.addEventListener("click", () => selectAsset(asset.id));
     markers.append(marker);
   });
 }
 
 function renderAttention() {
-  const items = assets.filter((asset) => asset.status === "attention" || asset.status === "critical")
+  const items = assets.filter((asset) => ["attention","critical"].includes(statusEn(asset.status)))
     .sort((a, b) => (a.status === b.status ? b.condition - a.condition : a.status === "critical" ? -1 : 1))
     .slice(0, 4);
   document.querySelector("#attention-count").textContent = assets.filter((asset) => asset.status === "critical").length;
@@ -111,7 +112,7 @@ function renderAttention() {
     button.dataset.assetId = asset.id;
     button.innerHTML = `<span class="attention-indicator ${asset.status}"></span>
       <span class="attention-copy"><strong>${asset.name}</strong><small>${asset.neighborhood}</small></span>
-      <span class="attention-status ${asset.status}">${statusNames[asset.status]}</span>`;
+      <span class="attention-status ${asset.status}">${statusNames[statusEn(asset.status)]}</span>`;
     button.addEventListener("click", () => {
       window.location.href = `asset.html?id=${encodeURIComponent(asset.id)}`;
     });
@@ -167,7 +168,7 @@ document.querySelector("#export-button").addEventListener("click", () => {
   const headers = ["ID", "Naam", "Type", "Buurt", "Conditie", "Laatste inspectie", "Status", "Notitie"];
   const csvRows = filteredAssets().map((asset) => [
     asset.id, asset.name, asset.type, asset.neighborhood, asset.condition === null ? "Niet bekend" : `${asset.condition}/5`,
-    asset.inspection, statusNames[asset.status], asset.note
+    asset.inspection, statusNames[statusEn(asset.status)], asset.note
   ]);
   const csv = [headers, ...csvRows].map((line) => line.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(";")).join("\n");
   const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
