@@ -101,18 +101,18 @@ function renderMarkers(items) {
 
 function renderAttention() {
   const items = assets.filter((asset) => ["attention","critical"].includes(statusEn(asset.status)))
-    .sort((a, b) => (a.status === b.status ? b.condition - a.condition : a.status === "critical" ? -1 : 1))
+    .sort((a, b) => (statusEn(a.status) === statusEn(b.status) ? (b.condition||0) - (a.condition||0) : statusEn(a.status) === "critical" ? -1 : 1))
     .slice(0, 4);
-  document.querySelector("#attention-count").textContent = assets.filter((asset) => asset.status === "critical").length;
+  document.querySelector("#attention-count").textContent = assets.filter((asset) => statusEn(asset.status) === "critical").length;
   const list = document.querySelector("#attention-list");
   list.replaceChildren();
   items.forEach((asset) => {
     const button = document.createElement("button");
     button.className = "attention-item";
     button.dataset.assetId = asset.id;
-    button.innerHTML = `<span class="attention-indicator ${asset.status}"></span>
+    button.innerHTML = `<span class="attention-indicator ${statusEn(asset.status)}"></span>
       <span class="attention-copy"><strong>${asset.name}</strong><small>${asset.neighborhood}</small></span>
-      <span class="attention-status ${asset.status}">${statusNames[statusEn(asset.status)]}</span>`;
+      <span class="attention-status ${statusEn(asset.status)}">${statusNames[statusEn(asset.status)]}</span>`;
     button.addEventListener("click", () => {
       window.location.href = `asset.html?id=${encodeURIComponent(asset.id)}`;
     });
@@ -122,10 +122,11 @@ function renderAttention() {
 
 function renderMetrics() {
   const counts = assets.reduce((result, asset) => {
-    if (Object.hasOwn(result, asset.status)) result[asset.status] += 1;
+    const k = statusEn(asset.status);
+    if (Object.hasOwn(result, k)) result[k] += 1;
     return result;
   }, { good: 0, attention: 0, critical: 0 });
-  const unknownCount = assets.filter((asset) => asset.status === "unknown").length;
+  const unknownCount = assets.filter((asset) => statusEn(asset.status) === "unknown").length;
   document.querySelector("#metric-total").textContent = assets.length;
   document.querySelector("#metric-total-foot").textContent = unknownCount
     ? `${assets.length - unknownCount} met status · ${unknownCount} onbekend`
