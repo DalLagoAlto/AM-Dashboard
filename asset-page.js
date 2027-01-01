@@ -1,5 +1,9 @@
 const assets = window.ASSETS;
 const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
+const statusEn = (status) => {
+  const normalized = String(status ?? "").trim().toLocaleLowerCase("nl");
+  return ({ goed: "good", aandacht: "attention", kritiek: "critical", onbekend: "unknown" }[normalized] || normalized);
+};
 let viewer;
 let ifcLoader;
 let ifcAPI;
@@ -32,8 +36,9 @@ function initializeAssetPage() {
   document.querySelector("#asset-condition").textContent = asset.condition === null ? "Niet bekend" : `${asset.condition} / 5`;
   document.querySelector("#asset-inspection").textContent = asset.inspection;
   const status = document.querySelector("#asset-status");
-  status.textContent = statusNames[asset.status];
-  status.className = `status-value ${asset.status}`;
+  const normalizedStatus = statusEn(asset.status);
+  status.textContent = statusNames[normalizedStatus] || "Onbekend";
+  status.className = `status-value ${normalizedStatus}`;
 
   for (const link of [document.querySelector("#specifications-tab"), document.querySelector("#specifications-link")]) {
     link.href = `specifications.html?id=${encodeURIComponent(asset.id)}`;

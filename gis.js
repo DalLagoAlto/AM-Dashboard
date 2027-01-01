@@ -14,7 +14,7 @@ const statusDutch = (status) => ({
   kritiek: "kritiek",
   unknown: "onbekend",
   onbekend: "onbekend"
-}[String(status).toLowerCase()] || "onbekend");
+}[String(status).trim().toLocaleLowerCase("nl")] || "onbekend");
 const typeFilter = document.querySelector("#gis-type-filter");
 const statusFilter = document.querySelector("#gis-status-filter");
 const count = document.querySelector("#gis-result-count");

@@ -2,7 +2,10 @@ import { getDeckExpansionAlarm } from "./sensor-state.js";
 
 const assets = window.ASSETS;
 const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
-const statusEn = (st) => ({ goed: "good", aandacht: "attention", kritiek: "critical", onbekend: "unknown" }[st] || st);
+const statusEn = (st) => {
+  const normalized = String(st ?? "").trim().toLocaleLowerCase("nl");
+  return ({ goed: "good", aandacht: "attention", kritiek: "critical", onbekend: "unknown" }[normalized] || normalized);
+};
 const rows = document.querySelector("#asset-rows");
 const markers = document.querySelector("#map-markers");
 const searchInput = document.querySelector("#asset-search-input");
