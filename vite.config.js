@@ -244,7 +244,7 @@ async function handleAiSearch(request, response) {
       messages: [
         {
           role: "system",
-          content: "Je bent een assistent voor een assetmanagementdashboard van gemeente Amsterdam. Beantwoord de vraag van de inspecteur op basis van ALLEEN de aangeleverde inspectierapporten en meldingen. Noem per bevinding bij welk rapport (bestandsnaam) en welke brug/asset het hoort. Als iets niet in de rapporten staat, zeg dat eerlijk. Antwoord in het Nederlands, beknopt en gestructureerd."
+          content: "Je bent een assistent voor een assetmanagementdashboard van gemeente Amsterdam. Beantwoord de vraag op basis van ALLEEN de aangeleverde documenten. Deze kunnen specificaties, bestekken, garantiebepalingen, meldingen, materiaalonderzoeken, inspectierapporten, SAT-protocollen en afgegeven vergunningen bevatten. Noem per bevinding bij welk document (bestandsnaam) en welke brug/asset het hoort. Als iets niet in de documenten staat, zeg dat eerlijk. Antwoord in het Nederlands, beknopt en gestructureerd."
         },
         { role: "user", content: `Vraag: ${query}\n\nRapporten:\n${context}` }
       ],

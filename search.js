@@ -1,18 +1,37 @@
 const SEARCH_SECTIONS = [
+  "specificatie",
   "inspectierapporten",
   "meldingen",
   "bestekken",
   "garantiebepalingen",
-  "hoeveelhedenstaten",
   "materiaalonderzoek",
+  "satbestanden",
   "afgegevenvergunningen"
 ];
+const SECTION_TITLES = {
+  specificatie: "Specificaties",
+  inspectierapporten: "Inspectierapporten",
+  meldingen: "Meldingen",
+  bestekken: "Bestekken",
+  garantiebepalingen: "Garantiebepalingen",
+  materiaalonderzoek: "Materiaalonderzoek",
+  satbestanden: "SAT-protocollen",
+  afgegevenvergunningen: "Afgegeven Vergunningen"
+};
+const SECTION_ALIASES = {
+  specificatie: ["specificaties", "specs"],
+  satbestanden: ["sat-protocollen", "sat protocollen", "sat-bestanden", "sat bestanden", "sat"],
+  afgegevenvergunningen: ["vergunningen", "afgegeven vergunningen"]
+};
 const STOPWORDS = new Set(["de", "het", "een", "en", "van", "in", "op", "bij", "met", "zijn", "is", "aan", "te", "dat", "die", "dit", "voor", "niet", "wel", "er", "om", "als", "ook", "naar", "uit", "per", "door", "over"]);
 const MAX_TEXT_LENGTH = 4000;
 
 const assets = window.ASSETS || [];
 const documents = [];
 const textCache = new Map();
+const pdfPagesCache = new Map();
+let ocrWorker;
+let ocrCurrentPage = "";
 
 const form = document.querySelector("#search-form");
 const input = document.querySelector("#search-input");
@@ -20,6 +39,8 @@ const aiToggle = document.querySelector("#search-ai");
 const status = document.querySelector("#search-status");
 const results = document.querySelector("#search-results");
 const docCount = document.querySelector("#search-doc-count");
+const searchButton = form.querySelector('button[type="submit"]');
+searchButton.disabled = true;
 
 function tokenize(text) {
   return String(text).toLowerCase().split(/[^a-zà-ÿ0-9]+/i).filter((token) => token.length > 2 && !STOPWORDS.has(token));
@@ -55,15 +76,105 @@ async function extractPdfText(url) {
   const pdf = await getDocument({ data: new Uint8Array(await response.arrayBuffer()) }).promise;
   const maxPages = Math.min(pdf.numPages, 25);
   const parts = [];
-  for (let page = 1; page <= maxPages; page++) {
-    const page = await pdf.getPage(page);
-    const content = await page.getTextContent();
-    parts.push(content.items.map((item) => item.str).join(" "));
-    page.cleanup();
+  const needsOcr = [];
+  try {
+    for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      const pageText = content.items.map((item) => item.str).join(" ");
+      parts.push(pageText);
+      needsOcr.push(pageText.replace(/\s/g, "").length < 30);
+      page.cleanup();
+    }
+  } finally {
+    await pdf.destroy();
   }
   const text = parts.join("\n").slice(0, MAX_TEXT_LENGTH * 4);
+  pdfPagesCache.set(url, { pages: parts, needsOcr });
   textCache.set(url, text);
   return text;
+}
+
+async function getOcrWorker() {
+  if (!ocrWorker) {
+    const { createWorker } = await import("tesseract.js");
+    ocrWorker = await createWorker("nld", 1, {
+      logger: ({ status: workerStatus, progress }) => {
+        const progressText = workerStatus === "recognizing text" && Number.isFinite(progress)
+          ? ` (${Math.round(progress * 100)}%)`
+          : "";
+        status.textContent = `${ocrCurrentPage || "OCR voorbereiden"}: ${workerStatus}${progressText}`;
+      }
+    });
+  }
+  return ocrWorker;
+}
+
+async function extractScannedPdfText(doc, worker, onPageComplete) {
+  const cached = pdfPagesCache.get(doc.url);
+  if (!cached || !cached.needsOcr.some(Boolean)) return;
+
+  const response = await fetch(doc.url);
+  if (!response.ok) throw new Error(`${doc.name}: PDF ophalen mislukt (HTTP ${response.status}).`);
+  const [{ getDocument, GlobalWorkerOptions }, workerModule] = await Promise.all([
+    import("pdfjs-dist"),
+    import("pdfjs-dist/build/pdf.worker.min.mjs?url")
+  ]);
+  GlobalWorkerOptions.workerSrc = workerModule.default;
+  const pdf = await getDocument({ data: new Uint8Array(await response.arrayBuffer()) }).promise;
+
+  try {
+    for (let index = 0; index < cached.needsOcr.length; index++) {
+      if (!cached.needsOcr[index]) continue;
+      const pageNumber = index + 1;
+      ocrCurrentPage = `OCR ${doc.name} · pagina ${pageNumber}`;
+      const page = await pdf.getPage(pageNumber);
+      const canvas = document.createElement("canvas");
+      try {
+        const viewport = page.getViewport({ scale: 1.7 });
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Canvas-context niet beschikbaar.");
+        await page.render({ canvasContext: context, canvas, viewport }).promise;
+        const { data } = await worker.recognize(canvas);
+        cached.pages[index] = [cached.pages[index], data.text].filter(Boolean).join(" ");
+        cached.needsOcr[index] = false;
+        onPageComplete();
+      } finally {
+        page.cleanup();
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    }
+  } finally {
+    ocrCurrentPage = "";
+    await pdf.destroy();
+  }
+
+  const text = cached.pages.join("\n").slice(0, MAX_TEXT_LENGTH * 4);
+  textCache.set(doc.url, text);
+}
+
+async function prepareOcr(docs) {
+  const scannedPdfs = docs.filter((doc) =>
+    doc.name.toLowerCase().endsWith(".pdf") && pdfPagesCache.get(doc.url)?.needsOcr.some(Boolean)
+  );
+  const totalPages = scannedPdfs.reduce((total, doc) =>
+    total + pdfPagesCache.get(doc.url).needsOcr.filter(Boolean).length, 0
+  );
+  if (!totalPages) return;
+
+  let completedPages = 0;
+  status.textContent = `OCR wordt voorbereid voor ${totalPages} gescande pagina's. Bij de eerste keer worden de OCR-engine en de Nederlandse taaldata gedownload...`;
+  const worker = await getOcrWorker();
+  for (const doc of scannedPdfs) {
+    await extractScannedPdfText(doc, worker, () => {
+      completedPages++;
+      status.textContent = `OCR uitgevoerd op ${completedPages} van ${totalPages} gescande pagina's.`;
+    });
+  }
+  ocrCurrentPage = "";
 }
 
 async function loadDocuments() {
@@ -80,8 +191,8 @@ async function loadDocuments() {
   }
   docCount.textContent = String(documents.length);
   status.textContent = documents.length
-    ? `${documents.length} documenten gevonden. Typ een vraag of trefwoord.`
-    : "Geen rapporten gevonden in de map (Inspectierapporten / Meldingen).";
+    ? `${documents.length} documenten gevonden. Inhoud doorzoekbaar maken...`
+    : "Geen rapporten gevonden in de geselecteerde mappen.";
 }
 
 async function getDocumentText(doc) {
@@ -166,16 +277,17 @@ function renderLocalResults(matches, query) {
       ? `<a href="asset.html?id=${encodeURIComponent(asset.id)}">${escapeHtml(asset.name)}</a>`
       : "Onbekende asset";
     item.innerHTML = `
-      <div class="search-result-head"><strong>${assetLabel}</strong><span>${escapeHtml(match.doc.section === "meldingen" ? "Melding" : "Inspectierapport")}</span></div>
-      <a class="search-result-file" href="documents.html?section=${match.doc.section}&id=${asset ? encodeURIComponent(asset.id) : ""}">${escapeHtml(match.doc.name)}</a>
+      <div class="search-result-head"><strong>${assetLabel}</strong><span>${escapeHtml(SECTION_TITLES[match.doc.section] || "Rapport")}</span></div>
+      <a class="search-result-file" href="${escapeHtml(match.doc.url)}" target="_blank" rel="noopener">${escapeHtml(match.doc.name)}</a>
       <p>${highlight(match.snippet, match.terms)}…</p>`;
     results.append(item);
   }
 }
 
 function detectSection(query) {
-  const q = query.toLowerCase();
-  return SEARCH_SECTIONS.find((section) => q.includes(section.replace(/\s/g, "")) || q.includes(section));
+  const q = normalize(query);
+  return SEARCH_SECTIONS.find((section) => [section, ...(SECTION_ALIASES[section] || [])]
+    .some((alias) => q.includes(normalize(alias))));
 }
 
 async function aiSearch(query) {
@@ -215,24 +327,45 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const query = input.value.trim();
   if (!query) return;
-  if (aiToggle.checked) {
-    status.textContent = "AI analyseert de rapporten...";
-    results.replaceChildren();
-    try {
-      renderAiResult(await aiSearch(query), query);
-    } catch (error) {
-      status.textContent = `${error instanceof Error ? error.message : "AI-zoekopdracht mislukt."} Lokale zoekopdracht als fallback:`;
-      renderLocalResults(localSearch(query), query);
+  searchButton.disabled = true;
+  results.replaceChildren();
+  try {
+    if (aiToggle.checked) {
+      try {
+        const section = detectSection(query);
+        await prepareOcr(documents.filter((doc) => !section || doc.section === section));
+        status.textContent = "AI analyseert de rapporten...";
+        renderAiResult(await aiSearch(query), query);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "AI-zoekopdracht mislukt.";
+        renderLocalResults(localSearch(query), query);
+        status.textContent = `${message} Lokale zoekopdracht als fallback: ${status.textContent}`;
+      }
+    } else {
+      try {
+        await prepareOcr(documents);
+        renderLocalResults(localSearch(query), query);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "OCR is mislukt.";
+        renderLocalResults(localSearch(query), query);
+        status.textContent = `OCR niet volledig uitgevoerd (${message}). Alleen beschikbare tekst is doorzocht. ${status.textContent}`;
+      }
     }
-    return;
+  } finally {
+    searchButton.disabled = false;
   }
-  renderLocalResults(localSearch(query), query);
 });
 
 async function preloadTexts() {
   await Promise.all(documents.map(async (doc) => { await getDocumentText(doc); }));
 }
 
-loadDocuments().then(preloadTexts).catch(() => {
+loadDocuments().then(async () => {
+  await preloadTexts();
+  searchButton.disabled = false;
+  status.textContent = documents.length
+    ? `${documents.length} documenten geladen. Typ een vraag of trefwoord.`
+    : "Geen rapporten gevonden in de geselecteerde mappen.";
+}).catch(() => {
   status.textContent = "Rapporten konden niet worden geladen.";
 });

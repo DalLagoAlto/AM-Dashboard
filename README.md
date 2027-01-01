@@ -29,6 +29,8 @@ The map uses Leaflet and OpenStreetMap tiles. The IFC viewer uses ifcOpenShell, 
 
 On a Termux development server, document pages read files directly from `/storage/emulated/0/Documents/Brug content`. Create one subfolder per category (for example `Bestekken`, `Inspectierapporten`, `Hoeveelhedenstaten`, `Materiaal onderzoek`, `Garantie bepalingen`, `Meldingen`, and `Afgegeven Vergunningen`); files inside each category folder are listed automatically, including files in nested subfolders up to three levels deep (shown with their relative path). The dashboard refreshes that category when opened or when **Ververs tabletmap** is pressed. Quantity statement folders, now labelled **Materialen paspoort**, expose `.xlsx` files only. The issued-permit category accepts PDFs and common image formats. The local-file API is available only to requests originating on the tablet itself; it is not included in the static production build or GitHub Pages deployment.
 
+The overview report search extracts PDF text and uses Dutch OCR for pages without a usable text layer. OCR runs in the browser; the OCR engine and Dutch language data are downloaded from a CDN on first use and cached by the browser. PDF files are not uploaded. When **AI-antwoord via Mistral API** is enabled, extracted document text is sent to the configured Mistral API as described above.
+
 On Windows windows powershell can be used.
 
 Sensor fields are empty until a sensor source is connected. The overview alarm will blink only when a finite deck-expansion reading is supplied and an approved threshold has been set; no demo measurement or threshold is invented. The threshold is stored locally in the browser.
