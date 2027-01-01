@@ -3,8 +3,18 @@ import proj4 from "proj4";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 const assets = window.ASSETS;
-const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
-const statusColors = { good: "#48a88b", attention: "#e0a23f", critical: "#d76761", unknown: "#89949b" };
+const statusNames = { goed: "Goed", aandacht: "Aandacht", kritiek: "Kritiek", onbekend: "Onbekend" };
+const statusColors = { goed: "#48a88b", aandacht: "#e0a23f", kritiek: "#d76761", onbekend: "#89949b" };
+const statusDutch = (status) => ({
+  good: "goed",
+  goed: "goed",
+  attention: "aandacht",
+  aandacht: "aandacht",
+  critical: "kritiek",
+  kritiek: "kritiek",
+  unknown: "onbekend",
+  onbekend: "onbekend"
+}[String(status).toLowerCase()] || "onbekend");
 const typeFilter = document.querySelector("#gis-type-filter");
 const statusFilter = document.querySelector("#gis-status-filter");
 const count = document.querySelector("#gis-result-count");
@@ -78,13 +88,14 @@ function renderMarkers() {
   markerNodes.length = 0;
   const visible = assets.filter((asset) =>
     (!typeFilter.value || asset.type === typeFilter.value) &&
-    (!statusFilter.value || asset.status === statusFilter.value)
+    (!statusFilter.value || statusDutch(asset.status) === statusFilter.value)
   );
   const features = [];
   for (const asset of visible) {
-    const color = statusColors[asset.status] || statusColors.unknown;
+    const status = statusDutch(asset.status);
+    const color = statusColors[status];
     const popup = new maplibregl.Popup({ offset: 12 }).setHTML(
-      `<strong>${asset.name}</strong><br><span>${asset.type} · ${asset.neighborhood} · ${statusNames[asset.status]}</span><br><a href="asset.html?id=${encodeURIComponent(asset.id)}">Open asset →</a>`
+      `<strong>${asset.name}</strong><br><span>${asset.type} · ${asset.neighborhood} · ${statusNames[status]}</span><br><a href="asset.html?id=${encodeURIComponent(asset.id)}">Open asset →</a>`
     );
     if (asset.shape && asset.shape.length >= 3) {
       features.push({
@@ -99,7 +110,7 @@ function renderMarkers() {
       markerNodes.push(m);
     } else {
       const el = document.createElement("div");
-      el.style.cssText = `width:${asset.status === "critical" ? 18 : 14}px;height:${asset.status === "critical" ? 18 : 14}px;border-radius:50%;background:${color};border:2px solid #fff;cursor:pointer;`;
+      el.style.cssText = `width:${status === "kritiek" ? 18 : 14}px;height:${status === "kritiek" ? 18 : 14}px;border-radius:50%;background:${color};border:2px solid #fff;cursor:pointer;`;
       el.addEventListener("click", () => { location.href = `asset.html?id=${encodeURIComponent(asset.id)}`; });
       const m = new maplibregl.Marker({ element: el }).setLngLat([asset.lng, asset.lat]).addTo(map);
       markerNodes.push(m);
