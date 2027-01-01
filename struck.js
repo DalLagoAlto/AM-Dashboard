@@ -1,6 +1,16 @@
 const configuredUrl = import.meta.env.VITE_STRUCK_PLATFORM_URL?.trim();
 const message = document.querySelector("#struck-message");
 const link = document.querySelector("#struck-link");
+const assetId = new URLSearchParams(location.search).get("id");
+
+if (assetId) {
+  document.querySelectorAll('.nav-link[href], .workspace-nav a[href], .section-link[href]').forEach((navLink) => {
+    const url = new URL(navLink.getAttribute("href"), location.href);
+    if (url.origin !== location.origin || url.pathname.endsWith("index.html") || url.pathname === "/") return;
+    url.searchParams.set("id", assetId);
+    navLink.href = url.pathname + url.search + url.hash;
+  });
+}
 
 if (configuredUrl) {
   try {

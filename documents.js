@@ -145,6 +145,9 @@ if (!section || (assetId && !asset)) {
   document.querySelectorAll('.workspace-nav a[href^="sensors.html"]').forEach((link) => {
     link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
   });
+  document.querySelectorAll('a[href^="vergunningen-check.html"]').forEach((link) => {
+    link.href = `vergunningen-check.html?id=${encodeURIComponent(asset.id)}`;
+  });
 
   const input = document.querySelector("#document-files");
   const list = document.querySelector("#document-list");
