@@ -83,7 +83,7 @@ h1 { margin-bottom: 5px; font: 700 23px Manrope, sans-serif; letter-spacing: -.8
 .search-form { display: flex; gap: 8px; padding: 0 15px 10px; }
 .search-form input { flex: 1; min-width: 0; border: 1px solid #d8e0e3; border-radius: 8px; padding: 8px 10px; font-size: 11px; }
 .search-ai-toggle { display: flex; align-items: center; gap: 6px; padding: 0 15px 10px; font-size: 9px; color: #52636d; }
-.search-status { padding: 0 15px 8px; font-size: 9px; color: #87949b; }
+.search-status { padding: 0 15px 8px; font-size: 10px; color: #52636d; }
 .search-results { max-height: 380px; overflow: auto; padding: 0 15px 14px; display: flex; flex-direction: column; gap: 10px; }
 .search-result { border: 1px solid #e8edef; border-radius: 8px; padding: 10px 12px; font-size: 10px; }
 .search-result-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }

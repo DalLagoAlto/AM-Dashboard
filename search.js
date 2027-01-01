@@ -78,6 +78,7 @@ async function extractPdfText(url) {
   const maxPages = Math.min(pdf.numPages, 25);
   const parts = [];
   const needsOcr = [];
+  const ocrDone = [];
   try {
     for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
       const page = await pdf.getPage(pageNumber);
@@ -85,13 +86,14 @@ async function extractPdfText(url) {
       const pageText = content.items.map((item) => item.str).join(" ");
       parts.push(pageText);
       needsOcr.push(pageText.replace(/\s/g, "").length < MIN_PDF_TEXT_LENGTH);
+      ocrDone.push(false);
       page.cleanup();
     }
   } finally {
     await pdf.destroy();
   }
   const text = parts.join("\n").slice(0, MAX_TEXT_LENGTH * 4);
-  pdfPagesCache.set(url, { pages: parts, needsOcr });
+  pdfPagesCache.set(url, { pages: parts, needsOcr, ocrDone });
   textCache.set(url, text);
   return text;
 }
@@ -111,9 +113,11 @@ async function getOcrWorker() {
   return ocrWorker;
 }
 
-async function extractScannedPdfText(doc, worker, onPageComplete) {
+async function extractScannedPdfText(doc, worker, onPageComplete, force = false) {
   const cached = pdfPagesCache.get(doc.url);
-  if (!cached || !cached.needsOcr.some(Boolean)) return;
+  if (!cached || !cached.pages.some((_, index) =>
+    cached.needsOcr[index] || (force && !cached.ocrDone[index])
+  )) return;
 
   const response = await fetch(doc.url);
   if (!response.ok) throw new Error(`${doc.name}: PDF ophalen mislukt (HTTP ${response.status}).`);
@@ -126,7 +130,7 @@ async function extractScannedPdfText(doc, worker, onPageComplete) {
 
   try {
     for (let index = 0; index < cached.needsOcr.length; index++) {
-      if (!cached.needsOcr[index]) continue;
+      if (!cached.needsOcr[index] && (!force || cached.ocrDone[index])) continue;
       const pageNumber = index + 1;
       ocrCurrentPage = `OCR ${doc.name} · pagina ${pageNumber}`;
       const page = await pdf.getPage(pageNumber);
@@ -141,6 +145,7 @@ async function extractScannedPdfText(doc, worker, onPageComplete) {
         const { data } = await worker.recognize(canvas);
         cached.pages[index] = [cached.pages[index], data.text].filter(Boolean).join(" ");
         cached.needsOcr[index] = false;
+        cached.ocrDone[index] = true;
         onPageComplete();
       } finally {
         page.cleanup();
@@ -157,25 +162,49 @@ async function extractScannedPdfText(doc, worker, onPageComplete) {
   textCache.set(doc.url, text);
 }
 
-async function prepareOcr(docs) {
-  const scannedPdfs = docs.filter((doc) =>
-    doc.name.toLowerCase().endsWith(".pdf") && pdfPagesCache.get(doc.url)?.needsOcr.some(Boolean)
-  );
-  const totalPages = scannedPdfs.reduce((total, doc) =>
-    total + pdfPagesCache.get(doc.url).needsOcr.filter(Boolean).length, 0
-  );
+async function prepareOcr(docs, force = false) {
+  const scannedPdfs = docs.filter((doc) => {
+    if (!doc.name.toLowerCase().endsWith(".pdf")) return false;
+    const cached = pdfPagesCache.get(doc.url);
+    return cached?.pages.some((_, index) =>
+      cached.needsOcr[index] || (force && !cached.ocrDone[index])
+    );
+  });
+  const totalPages = scannedPdfs.reduce((total, doc) => {
+    const cached = pdfPagesCache.get(doc.url);
+    return total + cached.pages.filter((_, index) =>
+      cached.needsOcr[index] || (force && !cached.ocrDone[index])
+    ).length;
+  }, 0);
   if (!totalPages) return;
 
   let completedPages = 0;
-  status.textContent = `OCR wordt voorbereid voor ${totalPages} gescande pagina's. Bij de eerste keer worden de OCR-engine en de Nederlandse taaldata gedownload...`;
+  status.textContent = `OCR wordt voorbereid voor ${totalPages} pagina's. Bij de eerste keer worden de OCR-engine en de Nederlandse taaldata gedownload...`;
   const worker = await getOcrWorker();
   for (const doc of scannedPdfs) {
     await extractScannedPdfText(doc, worker, () => {
       completedPages++;
-      status.textContent = `OCR uitgevoerd op ${completedPages} van ${totalPages} gescande pagina's.`;
-    });
+      status.textContent = `OCR uitgevoerd op ${completedPages} van ${totalPages} pagina's.`;
+    }, force);
   }
   ocrCurrentPage = "";
+}
+
+async function searchWithOcrFallback(query, docs) {
+  await prepareOcr(docs);
+  let matches = localSearch(query);
+  if (matches.length) return matches;
+
+  const needsFallbackOcr = docs.some((doc) => {
+    if (!doc.name.toLowerCase().endsWith(".pdf")) return false;
+    const cached = pdfPagesCache.get(doc.url);
+    return cached?.ocrDone.some((done) => !done);
+  });
+  if (!needsFallbackOcr) return matches;
+
+  status.textContent = "Geen teksttreffers. Extra OCR op de resterende PDF-pagina's...";
+  await prepareOcr(docs, true);
+  return localSearch(query);
 }
 
 async function loadDocuments() {
@@ -344,8 +373,7 @@ form.addEventListener("submit", async (event) => {
       }
     } else {
       try {
-        await prepareOcr(documents);
-        renderLocalResults(localSearch(query), query);
+        renderLocalResults(await searchWithOcrFallback(query, documents), query);
       } catch (error) {
         const message = error instanceof Error ? error.message : "OCR is mislukt.";
         renderLocalResults(localSearch(query), query);
