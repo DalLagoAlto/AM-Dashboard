@@ -25,6 +25,7 @@ const SECTION_ALIASES = {
 };
 const STOPWORDS = new Set(["de", "het", "een", "en", "van", "in", "op", "bij", "met", "zijn", "is", "aan", "te", "dat", "die", "dit", "voor", "niet", "wel", "er", "om", "als", "ook", "naar", "uit", "per", "door", "over"]);
 const MAX_TEXT_LENGTH = 4000;
+const MIN_PDF_TEXT_LENGTH = 200;
 
 const assets = window.ASSETS || [];
 const documents = [];
@@ -83,7 +84,7 @@ async function extractPdfText(url) {
       const content = await page.getTextContent();
       const pageText = content.items.map((item) => item.str).join(" ");
       parts.push(pageText);
-      needsOcr.push(pageText.replace(/\s/g, "").length < 30);
+      needsOcr.push(pageText.replace(/\s/g, "").length < MIN_PDF_TEXT_LENGTH);
       page.cleanup();
     }
   } finally {
