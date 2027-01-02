@@ -22,6 +22,7 @@ In Termux on Android, run `termux-setup-storage` once and grant storage permissi
 - `specifications.html?id=BR-001` — asset-specific PDF preview. PDFs selected here stay in the current browser session.
 - `documents.html?section=bestekken&id=BR-001` — asset-linked PDF pages for bestekken, guarantees, notifications, quantity statements, material research and inspection reports.
 - `documents.html?section=afgegevenvergunningen&id=BR-001` — historical permits as PDFs and images.
+- Guarantee PDFs can be selected under **Garantiebepalingen** to suggest start and end dates from searchable PDF text. Review or enter both dates manually; the overview shows expired guarantees and those expiring within 30 days.
 - `sensors.html?id=BR-001` — eight sensor placeholders and the locally stored, approved deck-expansion alarm threshold.
 - `vergunningen-check.html` — STRUCK platform link (set `VITE_STRUCK_PLATFORM_URL` in an untracked `.env.local`, zie `.env.example`; only HTTPS links are accepted).
 
@@ -40,6 +41,8 @@ Sensor fields are empty until a sensor source is connected. The overview alarm w
 `assets.js` contains illustrative sample records and approximate coordinates only. These are not official municipal inspection data and must not be used for maintenance or safety decisions. Replace `window.ASSETS` with an approved Amsterdam data source before operational use. Records include `id`, `name`, `type`, `neighborhood`, `inspection`, `condition` (1-5 or unknown), `status` (`good`, `attention`, `critical`, or `unknown`), map coordinates, and `note`. Berlagebrug (brug 0423) is listed with unknown condition and inspection status until verified data is added. So is NEN2767-4 is in place these conditions are to be renamed to 1, 2, 3, 4, 5 and 6
 
 No sample IFC model or asset PDF is supplied. Uploading files to the viewer opens them locally in the browser; it does not persist or upload them to a server.
+
+Guarantee dates and their dashboard warnings are stored in the current browser only. The dashboard must be opened to see warnings; it does not send email or background push notifications. Scanned PDFs without selectable text need the dates entered manually. Confirm extracted dates against the original guarantee before relying on them.
 
 ## Large IFC models (200MB+) — shrink with 3D Tiles
 

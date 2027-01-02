@@ -1,4 +1,5 @@
 import { getDeckExpansionAlarm } from "./sensor-state.js";
+import { getWarrantyAlerts, getWarrantyWarningDays } from "./warranty.js";
 
 const assets = window.ASSETS;
 const statusNames = { good: "Goed", attention: "Aandacht", critical: "Kritiek", unknown: "Onbekend" };
@@ -153,6 +154,50 @@ function renderDeckExpansionAlert() {
       : "Sensordata of goedgekeurde alarmgrens niet ingesteld";
 }
 
+function renderWarrantyAlerts() {
+  const list = document.querySelector("#warranty-alert-list");
+  const count = document.querySelector("#warranty-alert-count");
+  const status = document.querySelector("#warranty-alert-status");
+  if (!list || !count || !status) return;
+  try {
+    const alerts = getWarrantyAlerts();
+    count.textContent = alerts.length;
+    list.replaceChildren();
+    if (alerts.length === 0) {
+      status.textContent = "Geen garantietermijnen die binnen 30 dagen verlopen.";
+      return;
+    }
+    status.textContent = `Verlopen of verlopen binnen ${getWarrantyWarningDays()} dagen.`;
+    alerts.forEach((record) => {
+      const asset = assets.find((item) => item.id === record.assetId);
+      const row = document.createElement("a");
+      row.className = "warranty-alert-item";
+      row.href = `documents.html?section=garantiebepalingen&id=${encodeURIComponent(record.assetId)}`;
+      const copy = document.createElement("span");
+      copy.className = "warranty-alert-copy";
+      const title = document.createElement("strong");
+      title.textContent = asset ? `${asset.name} · ${record.documentName}` : `${record.assetId} · ${record.documentName}`;
+      const expiry = document.createElement("small");
+      expiry.textContent = record.daysUntilExpiry < 0
+        ? `Verlopen op ${record.endDate}`
+        : record.daysUntilExpiry === 0
+          ? "Verloopt vandaag"
+          : `Verloopt over ${record.daysUntilExpiry} dagen · ${record.endDate}`;
+      copy.append(title, expiry);
+      const badge = document.createElement("span");
+      badge.className = record.daysUntilExpiry <= 0 ? "warranty-alert-badge expired" : "warranty-alert-badge";
+      badge.textContent = record.daysUntilExpiry <= 0 ? "Verlopen" : "Binnenkort";
+      row.append(copy, badge);
+      list.append(row);
+    });
+  } catch (error) {
+    count.textContent = "!";
+    status.textContent = error instanceof Error
+      ? `Garantiewaarschuwingen niet beschikbaar: ${error.message}`
+      : "Garantiewaarschuwingen niet beschikbaar.";
+  }
+}
+
 function render() {
   const items = filteredAssets();
   renderTable(items);
@@ -189,3 +234,4 @@ renderMetrics();
 renderAttention();
 render();
 renderDeckExpansionAlert();
+renderWarrantyAlerts();

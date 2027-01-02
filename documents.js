@@ -1,3 +1,5 @@
+import { extractWarrantyDates, getWarrantyRecords, saveWarrantyRecord } from "./warranty.js";
+
 const sections = {
   bestekken: {
     title: "Bestekken",
@@ -115,13 +117,13 @@ if (!section || (assetId && !asset)) {
     ? "Kies een documentcategorie via de navigatie."
     : `Geen asset met ID ${assetId} in de huidige voorbeelddata.`;
 } else {
-  document.title = `${section.title} · ${asset.name} | Amsterdam Assetmanagement`;
+  document.title = `${section.title}${asset ? ` · ${asset.name}` : ""} | Amsterdam Assetmanagement`;
   document.querySelector("#document-breadcrumb").textContent = section.title;
   document.querySelector("#document-title").textContent = section.title;
   document.querySelector("#document-subtitle").textContent = asset ? `${asset.name} · ${asset.id} · ${asset.neighborhood}` : section.description;
   document.querySelector("#document-list-title").textContent = section.title;
   document.querySelector("#document-list-subtitle").textContent = section.description;
-  document.querySelector("#pdf-preview").title = `${section.title} voor ${asset.name}`;
+  document.querySelector("#pdf-preview").title = asset ? `${section.title} voor ${asset.name}` : section.title;
 
   document.querySelectorAll(".section-link").forEach((link) => {
     const active = link.dataset.section === sectionKey;
@@ -133,21 +135,23 @@ if (!section || (assetId && !asset)) {
   document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"], .workspace-nav a[href^="specifications.html"]').forEach((link) => {
     link.search = `?id=${encodeURIComponent(assetId)}`;
   });
-  document.querySelectorAll('.sidebar .nav-link[href^="asset.html"]').forEach((link) => {
-    link.href = `asset.html?id=${encodeURIComponent(asset.id)}`;
-  });
-  document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"]').forEach((link) => {
-    link.href = `specifications.html?id=${encodeURIComponent(asset.id)}`;
-  });
-  document.querySelectorAll('.nav-link[href^="sensors.html"]').forEach((link) => {
-    link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
-  });
-  document.querySelectorAll('.workspace-nav a[href^="sensors.html"]').forEach((link) => {
-    link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
-  });
-  document.querySelectorAll('a[href^="vergunningen-check.html"]').forEach((link) => {
-    link.href = `vergunningen-check.html?id=${encodeURIComponent(asset.id)}`;
-  });
+  if (asset) {
+    document.querySelectorAll('.sidebar .nav-link[href^="asset.html"]').forEach((link) => {
+      link.href = `asset.html?id=${encodeURIComponent(asset.id)}`;
+    });
+    document.querySelectorAll('.sidebar .nav-link[href^="specifications.html"]').forEach((link) => {
+      link.href = `specifications.html?id=${encodeURIComponent(asset.id)}`;
+    });
+    document.querySelectorAll('.nav-link[href^="sensors.html"]').forEach((link) => {
+      link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
+    });
+    document.querySelectorAll('.workspace-nav a[href^="sensors.html"]').forEach((link) => {
+      link.href = `sensors.html?id=${encodeURIComponent(asset.id)}`;
+    });
+    document.querySelectorAll('a[href^="vergunningen-check.html"]').forEach((link) => {
+      link.href = `vergunningen-check.html?id=${encodeURIComponent(asset.id)}`;
+    });
+  }
 
   const input = document.querySelector("#document-files");
   const list = document.querySelector("#document-list");
@@ -158,6 +162,17 @@ if (!section || (assetId && !asset)) {
   const uploadLabel = input.parentElement;
   const localFolderStatus = document.querySelector("#local-folder-status");
   const refreshLocalFiles = document.querySelector("#refresh-local-files");
+  const warrantyEditor = document.querySelector("#warranty-editor");
+  const warrantyForm = document.querySelector("#warranty-form");
+  const warrantyStatus = document.querySelector("#warranty-editor-status");
+  const warrantyStartDate = document.querySelector("#warranty-start-date");
+  const warrantyEndDate = document.querySelector("#warranty-end-date");
+  const isWarrantySection = sectionKey === "garantiebepalingen";
+  let warrantySequence = 0;
+  let activeWarrantyAssetId = "";
+  let activeWarrantyEntry = null;
+
+  if (warrantyEditor) warrantyEditor.hidden = !isWarrantySection;
 
   if (spreadsheetOnly) {
     input.accept = ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -202,6 +217,102 @@ if (!section || (assetId && !asset)) {
     }
   }
 
+  async function extractPdfText(entry) {
+    const [{ getDocument, GlobalWorkerOptions }, workerModule] = await Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.min.mjs?url")
+    ]);
+    GlobalWorkerOptions.workerSrc = workerModule.default;
+    const response = await fetch(entry.url);
+    if (!response.ok) throw new Error(`PDF ophalen mislukt (${response.status}).`);
+    const pdf = await getDocument({ data: new Uint8Array(await response.arrayBuffer()) }).promise;
+    const pages = [];
+    try {
+      for (let pageNumber = 1; pageNumber <= Math.min(pdf.numPages, 25); pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        pages.push(content.items.map((item) => item.str).join(" "));
+        page.cleanup();
+      }
+    } finally {
+      await pdf.destroy();
+    }
+    return pages.join("\n");
+  }
+
+  async function prepareWarrantyEditor(entry) {
+    if (!isWarrantySection) return;
+    const sequence = ++warrantySequence;
+    if (!entry.name.toLowerCase().endsWith(".pdf")) {
+      warrantyEditor.hidden = true;
+      return;
+    }
+    warrantyEditor.hidden = false;
+    warrantyForm.hidden = true;
+    warrantyStatus.className = "warranty-editor-status";
+    const recordAsset = asset || window.ASSETS.find((candidate) => fileMatchesAssetFor(candidate, entry.name));
+    if (!recordAsset) {
+      activeWarrantyAssetId = "";
+      activeWarrantyEntry = null;
+      warrantyStatus.textContent = "Koppel deze PDF aan een asset door de garantiebepalingen vanuit de assetpagina te openen.";
+      return;
+    }
+    activeWarrantyAssetId = recordAsset.id;
+    activeWarrantyEntry = entry;
+    warrantyStatus.textContent = "Garantiedatums uit de PDF lezen...";
+    warrantyStartDate.value = "";
+    warrantyEndDate.value = "";
+
+    try {
+      const records = getWarrantyRecords();
+      const saved = records.find((item) => item.assetId === recordAsset.id && item.documentName === entry.name);
+      if (saved && saved.fileSize === entry.size) {
+        warrantyStartDate.value = saved.startDate;
+        warrantyEndDate.value = saved.endDate;
+        warrantyStatus.textContent = "Opgeslagen garantietermijn geladen. Pas datums aan als het document is gewijzigd.";
+      } else {
+        const dates = extractWarrantyDates(await extractPdfText(entry));
+        if (sequence !== warrantySequence) return;
+        warrantyStartDate.value = dates.startDate;
+        warrantyEndDate.value = dates.endDate;
+        warrantyStatus.textContent = dates.startDate || dates.endDate
+          ? "Mogelijke datums gevonden. Controleer en corrigeer ze voordat je opslaat."
+          : "Geen betrouwbare datums met labels gevonden. Vul de datums handmatig in.";
+      }
+    } catch (error) {
+      if (sequence !== warrantySequence) return;
+      warrantyStatus.textContent = error instanceof Error
+        ? `PDF lezen mislukt: ${error.message} Vul de datums handmatig in.`
+        : "PDF lezen mislukt. Vul de datums handmatig in.";
+    } finally {
+      if (sequence === warrantySequence) warrantyForm.hidden = false;
+    }
+  }
+
+  if (isWarrantySection) {
+    warrantyForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!activeWarrantyEntry || !activeWarrantyAssetId) {
+        warrantyStatus.textContent = "Selecteer eerst het garantiedocument waarvoor je de termijn invoert.";
+        return;
+      }
+      try {
+        saveWarrantyRecord({
+          assetId: activeWarrantyAssetId,
+          documentName: activeWarrantyEntry.name,
+          startDate: warrantyStartDate.value,
+          endDate: warrantyEndDate.value,
+          fileSize: activeWarrantyEntry.size
+        });
+        warrantyStatus.className = "warranty-editor-status success";
+        warrantyStatus.textContent = "Garantietermijn opgeslagen. Het dashboard waarschuwt vanaf 30 dagen voor afloop.";
+      } catch (error) {
+        warrantyStatus.className = "warranty-editor-status error";
+        warrantyStatus.textContent = error instanceof Error ? error.message : "De garantietermijn kon niet worden opgeslagen.";
+      }
+    });
+  }
+
   async function renderSpreadsheet(entry, sequence) {
     const materials = await import("./materials.js");
     const response = await fetch(entry.url);
@@ -217,6 +328,7 @@ if (!section || (assetId && !asset)) {
     const isImage = ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(extension);
     const isSpreadsheet = entry.name.toLowerCase().endsWith(".xlsx");
     const sequence = ++previewSequence;
+    void prepareWarrantyEditor(entry);
     previewTitle.textContent = entry.name;
     openLink.href = entry.url;
     if (isSpreadsheet || isPdf || isImage) {
@@ -257,11 +369,16 @@ if (!section || (assetId && !asset)) {
   }
 
   function fileMatchesAsset(name) {
+    return fileMatchesAssetFor(asset, name);
+  }
+
+  function fileMatchesAssetFor(candidate, name) {
+    if (!candidate) return false;
     const lower = name.toLowerCase();
-    const idDigits = asset.id.replace(/\D/g, "");
-    return lower.includes(asset.id.toLowerCase())
+    const idDigits = candidate.id.replace(/\D/g, "");
+    return lower.includes(candidate.id.toLowerCase())
       || (idDigits.length >= 3 && lower.includes(idDigits))
-      || (asset.name && lower.includes(asset.name.toLowerCase()));
+      || (candidate.name && lower.includes(candidate.name.toLowerCase()));
   }
 
   function renderFiles() {
@@ -272,6 +389,12 @@ if (!section || (assetId && !asset)) {
     if (explicitAsset) document.querySelector("#document-list-subtitle").textContent = `Bestanden voor ${asset.name} (${asset.id})`;
     document.querySelector("#document-count").textContent = allFiles.length;
     if (allFiles.length === 0) {
+      if (isWarrantySection) {
+        warrantySequence += 1;
+        warrantyEditor.hidden = true;
+        activeWarrantyEntry = null;
+        activeWarrantyAssetId = "";
+      }
       const empty = document.createElement("div");
       empty.className = "empty-documents";
       empty.innerHTML = spreadsheetOnly

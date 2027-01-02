@@ -221,6 +221,24 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 .local-folder-status.success { border-color: #d3e8dc; background: #f4faf6; color: #397c58; }
 .local-folder-status.error { border-color: #efd7d4; background: #fff8f7; color: #a64b46; }
 .local-folder-status:empty { display: none; }
+.warranty-editor { margin: 0 13px 13px; padding: 12px; border: 1px solid #e8edef; border-radius: 7px; background: #fbfcfc; }
+.warranty-editor[hidden] { display: none; }
+.warranty-editor h3 { margin: 0 0 5px; color: #435964; font-size: 10px; }
+.warranty-editor p, .warranty-editor > small { display: block; margin: 0 0 9px; color: #77868d; font-size: 9px; line-height: 1.5; }
+.warranty-editor p.success { color: #39846c; }.warranty-editor p.error { color: #b94d48; }
+.warranty-editor form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.warranty-editor form label { display: grid; gap: 5px; color: #687982; font-size: 9px; }
+.warranty-editor input { min-width: 0; height: 32px; padding: 0 7px; border: 1px solid #dfe6e9; border-radius: 5px; font-size: 10px; }
+.warranty-editor form button { grid-column: 1 / -1; justify-self: start; }
+.warranty-alert-panel { margin-bottom: 17px; }
+.warranty-alert-list { display: grid; padding: 0 15px; }
+.warranty-alert-item { display: flex; align-items: center; gap: 12px; min-height: 45px; padding: 8px 2px; border-top: 1px solid #eff2f3; color: inherit; text-decoration: none; }
+.warranty-alert-item:hover .warranty-alert-copy strong { color: #2874a9; }
+.warranty-alert-copy { min-width: 0; display: grid; gap: 4px; }
+.warranty-alert-copy strong { overflow: hidden; color: #354a57; font-size: 9px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.warranty-alert-copy small { color: #89949b; font-size: 8px; }
+.warranty-alert-badge { margin-left: auto; padding: 4px 6px; border-radius: 4px; background: #fbf2e4; color: #a7782d; font-size: 7px; font-weight: 700; white-space: nowrap; }
+.warranty-alert-badge.expired { background: #faeceb; color: #b8534e; }
 .document-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 5px; border: 0; border-bottom: 1px solid #edf0f1; background: #fff; text-align: left; }
 .document-item:hover { background: #f7fafb; }
 .pdf-icon { width: 31px; height: 34px; display: grid; place-items: center; border-radius: 4px; background: #fbebea; color: #b94d48; font-size: 8px; font-weight: 700; }

@@ -52,6 +52,16 @@
           <article class="panel document-panel">
             <div class="panel-heading"><div><h2 id="document-list-title">Documenten</h2><p id="document-list-subtitle">PDF-bestanden bij deze asset</p></div><span class="count-pill" id="document-count">0</span></div>
             <div class="document-list" id="document-list"><div class="empty-documents"><span aria-hidden="true">▧</span><strong>Nog geen PDF-bestanden</strong><small>Voeg een bestand toe om het hier te bekijken.</small></div></div>
+            <section class="warranty-editor" id="warranty-editor" hidden aria-labelledby="warranty-editor-title">
+              <h3 id="warranty-editor-title">Garantieperiode</h3>
+              <p id="warranty-editor-status" role="status" aria-live="polite"></p>
+              <form id="warranty-form">
+                <label>Ingangsdatum<input id="warranty-start-date" type="date" required></label>
+                <label>Verloopdatum<input id="warranty-end-date" type="date" required></label>
+                <button class="primary-button" type="submit">Termijn opslaan</button>
+              </form>
+              <small>Automatisch gevonden datums zijn suggesties. Controleer ze; handmatig aanpassen kan altijd.</small>
+            </section>
             <p class="local-file-note">Bestanden worden lokaal in je browser bewaard en niet geüpload naar een server.</p>
           </article>
           <article class="panel pdf-preview-panel">
