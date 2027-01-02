@@ -38,7 +38,7 @@ Sensor fields are empty until a sensor source is connected. The overview alarm w
 
 ## Data and limitations
 
-`assets.js` contains illustrative sample records and approximate coordinates only. These are not official municipal inspection data and must not be used for maintenance or safety decisions. Replace `window.ASSETS` with an approved Amsterdam data source before operational use. Records include `id`, `name`, `type`, `neighborhood`, `inspection`, `condition` (1-5 or unknown), `status` (`good`, `attention`, `critical`, or `unknown`), map coordinates, and `note`. Berlagebrug (brug 0423) is listed with unknown condition and inspection status until verified data is added. So is NEN2767-4 is in place these conditions are to be renamed to 1, 2, 3, 4, 5 and 6
+`assets.js` contains illustrative sample records and approximate coordinates only. These are not official municipal inspection data and must not be used for maintenance or safety decisions. Replace `window.ASSETS` with an approved Amsterdam data source before operational use. Records include `id`, `name`, `type`, `neighborhood`, `inspection`, `condition` (1-6 or unknown), `status` (`good`, `attention`, `critical`, or `unknown`), map coordinates, and `note`. Berlagebrug (brug 0423) is listed with unknown condition and inspection status until verified data is added. So is NEN2767-4 is in place these conditions are to be renamed to 1, 2, 3, 4, 5 and 6
 
 No sample IFC model or asset PDF is supplied. Uploading files to the viewer opens them locally in the browser; it does not persist or upload them to a server.
 

@@ -56,7 +56,7 @@ function renderTable(items) {
       <td><span class="asset-name">${asset.name}</span><span class="asset-id">${asset.id}</span></td>
       <td>${asset.type}</td>
       <td>${asset.neighborhood}</td>
-      <td><span class="condition-score">${asset.condition === null ? "—" : asset.condition}<small>${asset.condition === null ? "" : " / 5"}</small></span></td>
+      <td><span class="condition-score">${asset.condition === null ? "—" : asset.condition}<small>${asset.condition === null ? "" : " / 6"}</small></span></td>
       <td>${asset.inspection}</td>
       <td><span class="status-badge ${statusEn(asset.status)}"><i></i>${statusNames[statusEn(asset.status)]}</span></td>
       <td><a class="row-action" href="asset.html?id=${encodeURIComponent(asset.id)}" aria-label="Bekijk ${asset.name}">→</a></td>`;
@@ -216,7 +216,7 @@ document.querySelector("#reset-filters").addEventListener("click", () => {
 document.querySelector("#export-button").addEventListener("click", () => {
   const headers = ["ID", "Naam", "Type", "Buurt", "Conditie", "Laatste inspectie", "Status", "Notitie"];
   const csvRows = filteredAssets().map((asset) => [
-    asset.id, asset.name, asset.type, asset.neighborhood, asset.condition === null ? "Niet bekend" : `${asset.condition}/5`,
+    asset.id, asset.name, asset.type, asset.neighborhood, asset.condition === null ? "Niet bekend" : `${asset.condition}/6`,
     asset.inspection, statusNames[statusEn(asset.status)], asset.note
   ]);
   const csv = [headers, ...csvRows].map((line) => line.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(";")).join("\n");

@@ -33,7 +33,7 @@ function initializeAssetPage() {
   document.querySelector("#asset-id").textContent = asset.id;
   document.querySelector("#asset-type").textContent = asset.type;
   document.querySelector("#asset-neighborhood").textContent = asset.neighborhood;
-  document.querySelector("#asset-condition").textContent = asset.condition === null ? "Niet bekend" : `${asset.condition} / 5`;
+  document.querySelector("#asset-condition").textContent = asset.condition === null ? "Niet bekend" : `${asset.condition} / 6`;
   document.querySelector("#asset-inspection").textContent = asset.inspection;
   const status = document.querySelector("#asset-status");
   const normalizedStatus = statusEn(asset.status);
