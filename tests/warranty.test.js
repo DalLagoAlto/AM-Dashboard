@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { extractWarrantyDates, getWarrantyAlerts, getWarrantyRecords, saveWarrantyRecord } from "../warranty.js";
+import { extractWarrantyDates, getWarrantyAlerts, getWarrantyRecords, saveWarrantyRecord, saveWarrantyRecords } from "../warranty.js";
 
 function localDateOffset(date, offset) {
   const result = new Date(date);
@@ -59,4 +59,31 @@ test("rejects a warranty whose end date is before its start date", () => {
     startDate: "2026-02-01",
     endDate: "2026-01-31"
   }), /verloopdatum moet na de ingangsdatum/);
+});
+
+test("applies one date range to multiple selected documents in one update", () => {
+  const sharedDates = {
+    startDate: "2026-01-01",
+    endDate: "2031-01-01"
+  };
+  const records = saveWarrantyRecords([
+    { assetId: "BR-001", documentName: "dek.pdf", fileSize: 100, ...sharedDates },
+    { assetId: "BR-001", documentName: "leuningen.pdf", fileSize: 200, ...sharedDates },
+    { assetId: "BR-002", documentName: "fundering.pdf", fileSize: 300, ...sharedDates }
+  ]);
+
+  assert.equal(records.length, 3);
+  assert.deepEqual(records.map((record) => [record.assetId, record.documentName, record.startDate, record.endDate]), [
+    ["BR-001", "dek.pdf", "2026-01-01", "2031-01-01"],
+    ["BR-001", "leuningen.pdf", "2026-01-01", "2031-01-01"],
+    ["BR-002", "fundering.pdf", "2026-01-01", "2031-01-01"]
+  ]);
+});
+
+test("does not partially save a bulk update containing invalid dates", () => {
+  assert.throws(() => saveWarrantyRecords([
+    { assetId: "BR-001", documentName: "valid.pdf", startDate: "2026-01-01", endDate: "2027-01-01" },
+    { assetId: "BR-001", documentName: "invalid.pdf", startDate: "2027-01-01", endDate: "2026-01-01" }
+  ]), /verloopdatum moet na de ingangsdatum/);
+  assert.deepEqual(getWarrantyRecords(), []);
 });

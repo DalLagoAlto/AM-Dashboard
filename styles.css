@@ -230,6 +230,12 @@ tbody tr:hover, tbody tr.selected { background: #f1f7f9; }
 .warranty-editor form label { display: grid; gap: 5px; color: #687982; font-size: 9px; }
 .warranty-editor input { min-width: 0; height: 32px; padding: 0 7px; border: 1px solid #dfe6e9; border-radius: 5px; font-size: 10px; }
 .warranty-editor form button { grid-column: 1 / -1; justify-self: start; }
+.warranty-editor .warranty-selection-status { grid-column: 1 / -1; margin: 0; }
+.warranty-editor form button:disabled { cursor: not-allowed; opacity: .55; }
+.warranty-document-row { display: flex; align-items: center; border-bottom: 1px solid #edf0f1; }
+.warranty-document-row .document-item { flex: 1; min-width: 0; border-bottom: 0; }
+.warranty-document-select { display: grid; width: 34px; min-height: 48px; flex: 0 0 auto; place-items: center; cursor: pointer; }
+.warranty-document-select input { width: 16px; height: 16px; margin: 0; accent-color: #327f9f; cursor: pointer; }
 .warranty-alert-panel { margin-bottom: 17px; }
 .warranty-alert-list { display: grid; padding: 0 15px; }
 .warranty-alert-item { display: flex; align-items: center; gap: 12px; min-height: 45px; padding: 8px 2px; border-top: 1px solid #eff2f3; color: inherit; text-decoration: none; }

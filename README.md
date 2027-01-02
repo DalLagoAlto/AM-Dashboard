@@ -22,7 +22,7 @@ In Termux on Android, run `termux-setup-storage` once and grant storage permissi
 - `specifications.html?id=BR-001` — asset-specific PDF preview. PDFs selected here stay in the current browser session.
 - `documents.html?section=bestekken&id=BR-001` — asset-linked PDF pages for bestekken, guarantees, notifications, quantity statements, material research and inspection reports.
 - `documents.html?section=afgegevenvergunningen&id=BR-001` — historical permits as PDFs and images.
-- Guarantee PDFs can be selected under **Garantiebepalingen** to suggest start and end dates from searchable PDF text. Review or enter both dates manually; the overview shows expired guarantees and those expiring within 30 days.
+- Guarantee PDFs can be selected under **Garantiebepalingen** to suggest start and end dates from searchable PDF text. Review or enter both dates manually, or select multiple PDFs and save the same date range for all of them; the overview shows expired guarantees and those expiring within 30 days.
 - `sensors.html?id=BR-001` — eight sensor placeholders and the locally stored, approved deck-expansion alarm threshold.
 - `vergunningen-check.html` — STRUCK platform link (set `VITE_STRUCK_PLATFORM_URL` in an untracked `.env.local`, zie `.env.example`; only HTTPS links are accepted).
 

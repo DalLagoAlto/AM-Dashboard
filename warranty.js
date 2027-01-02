@@ -98,24 +98,38 @@ export function getWarrantyRecords() {
 }
 
 export function saveWarrantyRecord(record) {
-  const { assetId, documentName, startDate, endDate, fileSize } = record;
-  if (!assetId || !documentName || !isValidDate(startDate) || !isValidDate(endDate) || endDate < startDate) {
-    throw new Error("Vul geldige ingangs- en verloopdatums in; de verloopdatum moet na de ingangsdatum liggen.");
+  return saveWarrantyRecords([record])[0];
+}
+
+export function saveWarrantyRecords(updates) {
+  if (!Array.isArray(updates) || updates.length === 0) {
+    throw new Error("Selecteer minimaal één garantiedocument.");
+  }
+  for (const record of updates) {
+    const { assetId, documentName, startDate, endDate } = record;
+    if (!assetId || !documentName || !isValidDate(startDate) || !isValidDate(endDate) || endDate < startDate) {
+      throw new Error("Vul geldige ingangs- en verloopdatums in; de verloopdatum moet na de ingangsdatum liggen.");
+    }
   }
   const records = getWarrantyRecords();
-  const updated = {
-    assetId,
-    documentName,
-    startDate,
-    endDate,
-    fileSize,
-    updatedAt: new Date().toISOString()
-  };
-  const existing = records.findIndex((item) => item.assetId === assetId && item.documentName === documentName);
-  if (existing === -1) records.push(updated);
-  else records[existing] = updated;
+  for (const record of updates) {
+    const { assetId, documentName, startDate, endDate, fileSize } = record;
+    const updated = {
+      assetId,
+      documentName,
+      startDate,
+      endDate,
+      fileSize,
+      updatedAt: new Date().toISOString()
+    };
+    const existing = records.findIndex((item) => item.assetId === assetId && item.documentName === documentName);
+    if (existing === -1) records.push(updated);
+    else records[existing] = updated;
+  }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-  return updated;
+  return updates.map((record) => records.find((item) =>
+    item.assetId === record.assetId && item.documentName === record.documentName
+  ));
 }
 
 export function getWarrantyAlerts(now = new Date()) {

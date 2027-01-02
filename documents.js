@@ -1,4 +1,4 @@
-import { extractWarrantyDates, getWarrantyRecords, saveWarrantyRecord } from "./warranty.js";
+import { extractWarrantyDates, getWarrantyRecords, saveWarrantyRecords } from "./warranty.js";
 
 const sections = {
   bestekken: {
@@ -167,10 +167,19 @@ if (!section || (assetId && !asset)) {
   const warrantyStatus = document.querySelector("#warranty-editor-status");
   const warrantyStartDate = document.querySelector("#warranty-start-date");
   const warrantyEndDate = document.querySelector("#warranty-end-date");
+  const warrantySelectionStatus = document.querySelector("#warranty-selection-status");
+  const warrantySaveButton = document.querySelector("#warranty-save-button");
   const isWarrantySection = sectionKey === "garantiebepalingen";
   let warrantySequence = 0;
-  let activeWarrantyAssetId = "";
-  let activeWarrantyEntry = null;
+  const selectedWarranties = new Map();
+
+  function updateWarrantySelection() {
+    const selectedCount = selectedWarranties.size;
+    warrantySelectionStatus.textContent = selectedCount
+      ? `${selectedCount} ${selectedCount === 1 ? "document geselecteerd" : "documenten geselecteerd"} voor deze garantietermijn.`
+      : "Vink documenten aan om dezelfde periode op meerdere garanties toe te passen.";
+    warrantySaveButton.disabled = selectedCount === 0;
+  }
 
   if (warrantyEditor) warrantyEditor.hidden = !isWarrantySection;
 
@@ -189,6 +198,11 @@ if (!section || (assetId && !asset)) {
   }
 
   let previewSequence = 0;
+  let activeDocumentKey = "";
+
+  function documentKey(entry) {
+    return `${entry.source}:${entry.name}:${entry.size}`;
+  }
 
   async function renderPdfPages(entry, sequence) {
     const [{ getDocument, GlobalWorkerOptions }, workerModule] = await Promise.all([
@@ -252,13 +266,9 @@ if (!section || (assetId && !asset)) {
     warrantyStatus.className = "warranty-editor-status";
     const recordAsset = asset || window.ASSETS.find((candidate) => fileMatchesAssetFor(candidate, entry.name));
     if (!recordAsset) {
-      activeWarrantyAssetId = "";
-      activeWarrantyEntry = null;
       warrantyStatus.textContent = "Koppel deze PDF aan een asset door de garantiebepalingen vanuit de assetpagina te openen.";
       return;
     }
-    activeWarrantyAssetId = recordAsset.id;
-    activeWarrantyEntry = entry;
     warrantyStatus.textContent = "Garantiedatums uit de PDF lezen...";
     warrantyStartDate.value = "";
     warrantyEndDate.value = "";
@@ -292,25 +302,27 @@ if (!section || (assetId && !asset)) {
   if (isWarrantySection) {
     warrantyForm.addEventListener("submit", (event) => {
       event.preventDefault();
-      if (!activeWarrantyEntry || !activeWarrantyAssetId) {
-        warrantyStatus.textContent = "Selecteer eerst het garantiedocument waarvoor je de termijn invoert.";
+      if (selectedWarranties.size === 0) {
+        warrantyStatus.textContent = "Vink minimaal één garantiedocument aan.";
         return;
       }
       try {
-        saveWarrantyRecord({
-          assetId: activeWarrantyAssetId,
-          documentName: activeWarrantyEntry.name,
+        const updates = [...selectedWarranties.values()].map(({ entry, recordAsset }) => ({
+          assetId: recordAsset.id,
+          documentName: entry.name,
           startDate: warrantyStartDate.value,
           endDate: warrantyEndDate.value,
-          fileSize: activeWarrantyEntry.size
-        });
+          fileSize: entry.size
+        }));
+        saveWarrantyRecords(updates);
         warrantyStatus.className = "warranty-editor-status success";
-        warrantyStatus.textContent = "Garantietermijn opgeslagen. Het dashboard waarschuwt vanaf 30 dagen voor afloop.";
+        warrantyStatus.textContent = `Dezelfde garantietermijn is opgeslagen voor ${updates.length} ${updates.length === 1 ? "document" : "documenten"}. Het dashboard waarschuwt vanaf 30 dagen voor afloop.`;
       } catch (error) {
         warrantyStatus.className = "warranty-editor-status error";
         warrantyStatus.textContent = error instanceof Error ? error.message : "De garantietermijn kon niet worden opgeslagen.";
       }
     });
+    updateWarrantySelection();
   }
 
   async function renderSpreadsheet(entry, sequence) {
@@ -328,6 +340,7 @@ if (!section || (assetId && !asset)) {
     const isImage = ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(extension);
     const isSpreadsheet = entry.name.toLowerCase().endsWith(".xlsx");
     const sequence = ++previewSequence;
+    activeDocumentKey = documentKey(entry);
     void prepareWarrantyEditor(entry);
     previewTitle.textContent = entry.name;
     openLink.href = entry.url;
@@ -386,15 +399,25 @@ if (!section || (assetId && !asset)) {
     const all = [...tabletFiles, ...uploadedFiles];
     const explicitAsset = params.get("id") && asset;
     const allFiles = explicitAsset ? all.filter((entry) => fileMatchesAsset(entry.name)) : all;
+    if (isWarrantySection) {
+      const availableKeys = new Set(allFiles.flatMap((entry) => {
+        if (!entry.name.toLowerCase().endsWith(".pdf")) return [];
+        const recordAsset = asset || window.ASSETS.find((candidate) => fileMatchesAssetFor(candidate, entry.name));
+        return recordAsset ? [`${recordAsset.id}\0${entry.name}`] : [];
+      }));
+      for (const key of selectedWarranties.keys()) {
+        if (!availableKeys.has(key)) selectedWarranties.delete(key);
+      }
+      updateWarrantySelection();
+    }
     if (explicitAsset) document.querySelector("#document-list-subtitle").textContent = `Bestanden voor ${asset.name} (${asset.id})`;
     document.querySelector("#document-count").textContent = allFiles.length;
     if (allFiles.length === 0) {
       if (isWarrantySection) {
         warrantySequence += 1;
         warrantyEditor.hidden = true;
-        activeWarrantyEntry = null;
-        activeWarrantyAssetId = "";
       }
+      activeDocumentKey = "";
       const empty = document.createElement("div");
       empty.className = "empty-documents";
       empty.innerHTML = spreadsheetOnly
@@ -424,9 +447,34 @@ if (!section || (assetId && !asset)) {
       copy.append(name, size);
       button.append(icon, copy);
       button.addEventListener("click", () => showDocument(entry));
+      if (isWarrantySection && isPdf) {
+        const recordAsset = asset || window.ASSETS.find((candidate) => fileMatchesAssetFor(candidate, entry.name));
+        if (recordAsset) {
+          const row = document.createElement("div");
+          row.className = "warranty-document-row";
+          const label = document.createElement("label");
+          label.className = "warranty-document-select";
+          label.title = `Selecteer ${entry.name} voor dezelfde garantietermijn`;
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = selectedWarranties.has(`${recordAsset.id}\0${entry.name}`);
+          checkbox.setAttribute("aria-label", `Selecteer ${entry.name} voor dezelfde garantietermijn`);
+          checkbox.addEventListener("change", () => {
+            const key = `${recordAsset.id}\0${entry.name}`;
+            if (checkbox.checked) selectedWarranties.set(key, { entry, recordAsset });
+            else selectedWarranties.delete(key);
+            updateWarrantySelection();
+          });
+          label.append(checkbox);
+          row.append(label, button);
+          list.append(row);
+          continue;
+        }
+      }
       list.append(button);
     }
-    showDocument(allFiles.at(-1));
+    const activeDocument = allFiles.find((entry) => documentKey(entry) === activeDocumentKey);
+    if (!activeDocument) showDocument(allFiles.at(-1));
   }
 
   input.addEventListener("change", () => {
